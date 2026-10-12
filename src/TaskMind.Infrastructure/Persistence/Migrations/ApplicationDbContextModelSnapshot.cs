@@ -392,7 +392,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("task_id");
 
-                    b.ToTable("task_tags");
+                    b.ToTable("task_tags", (string)null);
                 });
 
             modelBuilder.Entity("TaskMind.Domain.Entities.AppearanceSettings", b =>
@@ -416,7 +416,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("AppearanceSettingsUserId");
 
-                            b1.ToTable("appearance_settings");
+                            b1.ToTable("appearance_settings", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("AppearanceSettingsUserId");
@@ -441,7 +441,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("CategoryId");
 
-                            b1.ToTable("categories");
+                            b1.ToTable("categories", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("CategoryId");
@@ -481,7 +481,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("EventId");
 
-                            b1.ToTable("events");
+                            b1.ToTable("events", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("EventId");
@@ -559,7 +559,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                             b1.HasIndex("Value")
                                 .IsUnique();
 
-                            b1.ToTable("users");
+                            b1.ToTable("users", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("UserId");

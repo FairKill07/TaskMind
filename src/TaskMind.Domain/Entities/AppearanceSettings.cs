@@ -12,6 +12,17 @@ public class AppearanceSettings : BaseEntity
 
     private AppearanceSettings() { }
 
+    public AppearanceSettings(Guid userId, Theme theme, Color accentColor)
+    {
+        if (userId == Guid.Empty)
+            throw new ArgumentException("User ID cannot be empty", nameof(userId));
+
+        Id = userId;
+        UserId = userId;
+        Theme = theme;
+        AccentColor = accentColor;
+    }
+
     public AppearanceSettings(Guid userId)
     {
         if (userId == Guid.Empty)
@@ -26,6 +37,16 @@ public class AppearanceSettings : BaseEntity
     public void Update(Theme theme, Color accentColor)
     {
         Theme = theme;
+        AccentColor = accentColor;
+    }
+
+    public void UpdateTheme(Theme theme)
+    {
+        Theme = theme;
+    }
+
+    public void UpdateAccentColor(Color accentColor)
+    {
         AccentColor = accentColor;
     }
 }

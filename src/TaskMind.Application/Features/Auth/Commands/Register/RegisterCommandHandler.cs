@@ -56,7 +56,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<Re
         var passwordHash = _passwordHasher.HashPassword(request.Password);
 
         // Create user
-        var user = new User(
+        var user = new Domain.Entities.User(
             fullName: request.FullName,
             email: email,
             passwordHash: passwordHash
