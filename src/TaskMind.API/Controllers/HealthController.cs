@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using TaskMind.Infrastructure.Persistence;
 
 namespace TaskMind.API.Controllers;
 
@@ -6,6 +7,13 @@ namespace TaskMind.API.Controllers;
 [Route("api/v1/[controller]")]
 public class HealthController : ControllerBase
 {
+    private readonly ApplicationDbContext _dbContext;
+
+    public HealthController(ApplicationDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
     [HttpGet]
     public IActionResult Get()
     {
@@ -19,13 +27,28 @@ public class HealthController : ControllerBase
     }
 
     [HttpGet("db")]
-    public IActionResult GetDatabase()
+    public async Task<IActionResult> GetDatabase()
     {
-        // TODO: Добавить проверку подключения к БД
-        return Ok(new
+        try
         {
-            database = "connected",
-            timestamp = DateTime.UtcNow
-        });
+            var canConnect = await _dbContext.Database.CanConnectAsync();
+            
+            return Ok(new
+            {
+                database = canConnect ? "connected" : "disconnected",
+                timestamp = DateTime.UtcNow,
+                status = canConnect ? "healthy" : "unhealthy"
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(503, new
+            {
+                database = "error",
+                timestamp = DateTime.UtcNow,
+                status = "unhealthy",
+                error = ex.Message
+            });
+        }
     }
 }

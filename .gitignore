@@ -407,3 +407,8 @@ appsettings.Local.json
 *.db
 *.db-shm
 *.db-wal
+
+# Environment variables
+.env
+.env.local
+.env.production

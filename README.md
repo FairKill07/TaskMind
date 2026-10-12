@@ -64,15 +64,30 @@ cd TaskMind
 dotnet restore
 ```
 
-### 3. Настройка БД
+### 3. Настройка переменных окружения
 
-Отредактируйте `src/TaskMind.API/appsettings.json`:
+Для безопасного хранения credentials используйте **User Secrets** (рекомендуется для разработки):
 
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Host=localhost;Port=5432;Database=taskmind;Username=postgres;Password=your_password"
-}
+```bash
+cd src/TaskMind.API
+
+# Инициализация User Secrets
+dotnet user-secrets init
+
+# Настройка подключения к БД
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=taskmind;Username=postgres;Password=your_password"
+
+# Настройка JWT
+dotnet user-secrets set "Jwt:SecretKey" "your-super-secret-key-min-32-characters"
+
+# Настройка Email (Mailtrap Sandbox)
+dotnet user-secrets set "Email:Sandbox:Username" "your_mailtrap_username"
+dotnet user-secrets set "Email:Sandbox:Password" "your_mailtrap_password"
 ```
+
+Альтернативно, скопируйте `.env.example` в `.env` и заполните значения. 
+
+📖 **Подробнее:** см. `docs/ENVIRONMENT_SETUP.md`
 
 ### 4. Создание миграций и БД
 
@@ -351,6 +366,14 @@ Error.Internal()
 - [ ] Rescheduling
 - [ ] Daily Insight
 - [ ] Planner
+
+## Документация
+
+- 📖 [README.md](README.md) - основная документация
+- 🧪 [TESTING_GUIDE.md](TESTING_GUIDE.md) - руководство по тестированию API
+- 📧 [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) - настройка email-сервиса (Mailtrap)
+- 🔐 [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) - настройка переменных окружения
+- 📝 [.env.example](.env.example) - пример файла переменных окружения
 
 ## Контакты и поддержка
 
