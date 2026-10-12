@@ -24,9 +24,19 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, Result>
         LogoutCommand request,
         CancellationToken cancellationToken)
     {
-        // Hash token to find it in database
-        var tokenHash = _passwordHasher.HashPassword(request.RefreshToken);
-        var refreshToken = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
+        // Get all valid tokens (we can't query by hash because BCrypt generates different hash each time)
+        var validTokens = await _refreshTokenRepository.GetAllValidTokensAsync(cancellationToken);
+
+        // Find matching token by verifying hash
+        Domain.Entities.RefreshToken? refreshToken = null;
+        foreach (var token in validTokens)
+        {
+            if (_passwordHasher.VerifyPassword(request.RefreshToken, token.TokenHash))
+            {
+                refreshToken = token;
+                break;
+            }
+        }
 
         if (refreshToken == null)
         {

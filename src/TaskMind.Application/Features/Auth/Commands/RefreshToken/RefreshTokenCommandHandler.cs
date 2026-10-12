@@ -35,27 +35,35 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         RefreshTokenCommand request,
         CancellationToken cancellationToken)
     {
-        // Hash the provided token to find it in database
-        var tokenHash = _passwordHasher.HashPassword(request.RefreshToken);
+        // Get all valid tokens (we can't query by hash because BCrypt generates different hash each time)
+        var validTokens = await _refreshTokenRepository.GetAllValidTokensAsync(cancellationToken);
 
-        // Find all tokens and validate manually (because we can't hash in query)
-        var allUserTokens = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
-        
-        if (allUserTokens == null)
+        // Find matching token by verifying hash
+        Domain.Entities.RefreshToken? refreshToken = null;
+        foreach (var token in validTokens)
+        {
+            if (_passwordHasher.VerifyPassword(request.RefreshToken, token.TokenHash))
+            {
+                refreshToken = token;
+                break;
+            }
+        }
+
+        if (refreshToken == null)
         {
             return Result.Failure<RefreshTokenResponse>(
                 Error.Unauthorized("Invalid refresh token"));
         }
 
-        // Validate token
-        if (!allUserTokens.IsValid())
+        // Validate token (double check, should be valid from query)
+        if (!refreshToken.IsValid())
         {
             return Result.Failure<RefreshTokenResponse>(
                 Error.Unauthorized("Refresh token expired or revoked"));
         }
 
         // Get user
-        var user = await _userRepository.GetByIdAsync(allUserTokens.UserId, cancellationToken);
+        var user = await _userRepository.GetByIdAsync(refreshToken.UserId, cancellationToken);
         if (user == null)
         {
             return Result.Failure<RefreshTokenResponse>(
@@ -63,8 +71,8 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         }
 
         // Revoke old token
-        allUserTokens.Revoke();
-        _refreshTokenRepository.Update(allUserTokens);
+        refreshToken.Revoke();
+        _refreshTokenRepository.Update(refreshToken);
 
         // Generate new tokens
         var newAccessToken = _jwtService.GenerateAccessToken(user.Id, user.Email);
@@ -72,7 +80,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         var newRefreshTokenHash = _passwordHasher.HashPassword(newRefreshTokenString);
 
         // Calculate expiration based on RememberMe
-        var expirationDays = allUserTokens.RememberMe
+        var expirationDays = refreshToken.RememberMe
             ? _tokenSettings.RefreshTokenRememberMeExpirationDays
             : _tokenSettings.RefreshTokenExpirationDays;
 
@@ -80,7 +88,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             userId: user.Id,
             tokenHash: newRefreshTokenHash,
             expiresAt: DateTime.UtcNow.AddDays(expirationDays),
-            rememberMe: allUserTokens.RememberMe
+            rememberMe: refreshToken.RememberMe
         );
 
         await _refreshTokenRepository.AddAsync(newRefreshToken, cancellationToken);

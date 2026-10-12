@@ -42,6 +42,13 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         _context.RefreshTokens.Remove(refreshToken);
     }
 
+    public async System.Threading.Tasks.Task<List<RefreshToken>> GetAllValidTokensAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.RefreshTokens
+            .Where(rt => rt.ExpiresAt > DateTime.UtcNow && rt.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+    }
+
     public async System.Threading.Tasks.Task DeleteExpiredTokensAsync(CancellationToken cancellationToken = default)
     {
         var expiredTokens = await _context.RefreshTokens
