@@ -3,6 +3,7 @@ version: '3.8'
 services:
   # TaskMind API
   api:
+    image: fairkill07/opencode-api:latest
     build:
       context: .
       dockerfile: Dockerfile
