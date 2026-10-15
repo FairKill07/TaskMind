@@ -14,24 +14,26 @@ public class SubtaskRepository : ISubtaskRepository
         _context = context;
     }
 
-    public async System.Threading.Tasks.Task<Subtask?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async System.Threading.Tasks.Task<Subtask?> GetByIdAsync(Guid id)
     {
         return await _context.Subtasks
-            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == id);
     }
 
-    public async System.Threading.Tasks.Task AddAsync(Subtask subtask, CancellationToken cancellationToken = default)
+    public async System.Threading.Tasks.Task AddAsync(Subtask subtask)
     {
-        await _context.Subtasks.AddAsync(subtask, cancellationToken);
+        await _context.Subtasks.AddAsync(subtask);
     }
 
-    public void Update(Subtask subtask)
+    public System.Threading.Tasks.Task UpdateAsync(Subtask subtask)
     {
         _context.Subtasks.Update(subtask);
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 
-    public void Delete(Subtask subtask)
+    public System.Threading.Tasks.Task DeleteAsync(Subtask subtask)
     {
         _context.Subtasks.Remove(subtask);
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 }
