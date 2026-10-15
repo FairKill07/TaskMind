@@ -17,4 +17,9 @@ public interface ITaskRepository
     System.Threading.Tasks.Task AddAsync(Domain.Entities.Task task);
     System.Threading.Tasks.Task UpdateAsync(Domain.Entities.Task task);
     System.Threading.Tasks.Task DeleteAsync(Domain.Entities.Task task);
+    System.Threading.Tasks.Task<List<Domain.Entities.Task>> GetTasksInRangeAsync(
+        Guid userId, 
+        DateTime startDate, 
+        DateTime endDate, 
+        CancellationToken cancellationToken = default);
 }

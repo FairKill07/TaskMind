@@ -45,4 +45,13 @@ public class EventRepository : IEventRepository
         _context.Events.Remove(@event);
         return System.Threading.Tasks.Task.CompletedTask;
     }
+
+    public async System.Threading.Tasks.Task<List<Event>> GetEventsByDateAsync(Guid userId, DateTime date, CancellationToken cancellationToken = default)
+    {
+        var dateOnly = DateOnly.FromDateTime(date);
+        return await _context.Events
+            .Where(e => e.UserId == userId && e.Date == dateOnly)
+            .OrderBy(e => e.StartTime)
+            .ToListAsync(cancellationToken);
+    }
 }

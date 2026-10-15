@@ -88,4 +88,17 @@ public class TaskRepository : ITaskRepository
         _context.Tasks.Remove(task);
         return System.Threading.Tasks.Task.CompletedTask;
     }
+
+    public async System.Threading.Tasks.Task<List<Domain.Entities.Task>> GetTasksInRangeAsync(
+        Guid userId, 
+        DateTime startDate, 
+        DateTime endDate, 
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Tasks
+            .Include(t => t.Subtasks)
+            .Include(t => t.Tags)
+            .Where(t => t.UserId == userId && t.CreatedAt >= startDate && t.CreatedAt <= endDate)
+            .ToListAsync(cancellationToken);
+    }
 }
