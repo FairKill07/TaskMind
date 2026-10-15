@@ -14,32 +14,35 @@ public class EventRepository : IEventRepository
         _context = context;
     }
 
-    public async System.Threading.Tasks.Task<Event?> GetByIdAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
+    public async System.Threading.Tasks.Task<Event?> GetByIdAsync(Guid id)
     {
         return await _context.Events
-            .FirstOrDefaultAsync(e => e.Id == id && e.UserId == userId, cancellationToken);
+            .FirstOrDefaultAsync(e => e.Id == id);
     }
 
-    public async System.Threading.Tasks.Task<IEnumerable<Event>> GetByDateRangeAsync(Guid userId, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken = default)
+    public async System.Threading.Tasks.Task<List<Event>> GetByDateRangeAsync(Guid userId, DateOnly startDate, DateOnly endDate)
     {
         return await _context.Events
             .Where(e => e.UserId == userId && e.Date >= startDate && e.Date <= endDate)
             .OrderBy(e => e.Date)
-            .ToListAsync(cancellationToken);
+            .ThenBy(e => e.StartTime)
+            .ToListAsync();
     }
 
-    public async System.Threading.Tasks.Task AddAsync(Event @event, CancellationToken cancellationToken = default)
+    public async System.Threading.Tasks.Task AddAsync(Event @event)
     {
-        await _context.Events.AddAsync(@event, cancellationToken);
+        await _context.Events.AddAsync(@event);
     }
 
-    public void Update(Event @event)
+    public System.Threading.Tasks.Task UpdateAsync(Event @event)
     {
         _context.Events.Update(@event);
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 
-    public void Delete(Event @event)
+    public System.Threading.Tasks.Task DeleteAsync(Event @event)
     {
         _context.Events.Remove(@event);
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 }

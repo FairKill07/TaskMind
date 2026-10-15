@@ -2,12 +2,6 @@ namespace TaskMind.Domain.ValueObjects;
 
 public sealed class Color : IEquatable<Color>
 {
-    private static readonly HashSet<string> ValidColors = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Blue", "Green", "Red", "Yellow", "Purple", 
-        "Pink", "Indigo", "Teal", "Orange", "Gray"
-    };
-
     public string Value { get; private set; } = string.Empty;
 
     // Приватный конструктор для EF Core
@@ -25,15 +19,12 @@ public sealed class Color : IEquatable<Color>
         if (string.IsNullOrWhiteSpace(color))
             throw new ArgumentException("Color cannot be empty", nameof(color));
 
-        var normalized = char.ToUpper(color[0]) + color.Substring(1).ToLower();
+        // Validate hex color format (#RRGGBB)
+        if (!System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-Fa-f]{6}$"))
+            throw new ArgumentException("Color must be a valid hex color (e.g., #3B82F6)", nameof(color));
 
-        if (!ValidColors.Contains(normalized))
-            throw new ArgumentException($"Invalid color. Allowed values: {string.Join(", ", ValidColors)}", nameof(color));
-
-        return new Color(normalized);
+        return new Color(color.ToUpper());
     }
-
-    public static IReadOnlyCollection<string> GetValidColors() => ValidColors.ToList().AsReadOnly();
 
     public bool Equals(Color? other)
     {
