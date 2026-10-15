@@ -1,322 +1,467 @@
-# TaskMind Backend - MVP
+# 🎯 TaskMind Backend API
 
-Личный веб-планировщик с задачами, календарем и аналитикой продуктивности.
+> Личный веб-планировщик с задачами, календарем и аналитикой продуктивности
 
-## Технологический стек
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-- **.NET 10**
-- **PostgreSQL** - основная БД
-- **EF Core 10** - ORM + Migrations
-- **MediatR** - CQRS паттерн
-- **FluentValidation** - валидация входных данных
-- **BCrypt.Net** - хеширование паролей
-- **JWT** - аутентификация
+---
 
-## Архитектура
+## 📋 Содержание
 
-Проект построен на принципах **Clean Architecture**:
+- [О проекте](#-о-проекте)
+- [Технологический стек](#-технологический-стек)
+- [Архитектура](#-архитектура)
+- [Быстрый старт](#-быстрый-старт)
+- [Docker развертывание](#-docker-развертывание)
+- [API Endpoints](#-api-endpoints)
+- [Конфигурация](#-конфигурация)
+- [Безопасность](#-безопасность)
+- [Документация](#-документация)
+
+---
+
+## 🚀 О проекте
+
+TaskMind - это современный RESTful API для управления личной продуктивностью. Проект построен с использованием лучших практик разработки и готов к production deployment.
+
+### Основные возможности
+
+✅ **Управление задачами** - создание, редактирование, фильтрация с поддержкой подзадач и тегов  
+✅ **Календарь событий** - планирование дня с учетом рабочих часов  
+✅ **Аналитика** - отслеживание продуктивности и статистика выполнения  
+✅ **Dashboard** - сводка дня с метриками загрузки  
+✅ **Аутентификация** - JWT с refresh токенами и email верификацией  
+✅ **User Settings** - персонализация профиля и внешнего вида  
+
+---
+
+## 🛠 Технологический стек
+
+### Backend
+- **[.NET 10](https://dotnet.microsoft.com/)** - последняя LTS версия платформы
+- **[ASP.NET Core](https://docs.microsoft.com/aspnet/core/)** - веб-фреймворк
+- **[EF Core 10](https://docs.microsoft.com/ef/core/)** - ORM + Migrations
+- **[PostgreSQL 16](https://www.postgresql.org/)** - реляционная СУБД
+
+### Паттерны и библиотеки
+- **[MediatR](https://github.com/jbogard/MediatR)** - CQRS паттерн
+- **[FluentValidation](https://fluentvalidation.net/)** - валидация входных данных
+- **[BCrypt.Net](https://github.com/BcryptNet/bcrypt.net)** - хеширование паролей (cost factor 11)
+- **JWT Bearer** - токен-based аутентификация
+
+### DevOps
+- **Docker** - контейнеризация
+- **Docker Compose** - оркестрация сервисов
+- **Health Checks** - мониторинг состояния
+
+---
+
+## 🏗 Архитектура
+
+Проект построен на принципах **Clean Architecture** и **Domain-Driven Design**:
 
 ```
 TaskMind/
 ├── src/
-│   ├── TaskMind.Domain/          # Entities, Value Objects, Enums
-│   ├── TaskMind.Application/     # Use Cases, Commands/Queries, Interfaces
-│   ├── TaskMind.Infrastructure/  # EF Core, Repositories, Services
-│   └── TaskMind.API/             # Controllers, Middleware, Configuration
+│   ├── TaskMind.Domain/          # 🎯 Domain Layer
+│   │   ├── Entities/             # Сущности (User, Task, Event)
+│   │   ├── ValueObjects/         # Value Objects (Email, Color)
+│   │   ├── Enums/                # Перечисления (Status, Priority)
+│   │   └── Common/               # Базовые классы
+│   │
+│   ├── TaskMind.Application/     # 🎮 Application Layer
+│   │   ├── Common/               # Интерфейсы, Result Pattern
+│   │   ├── Features/             # Use Cases (Commands/Queries)
+│   │   │   ├── Auth/            # Аутентификация
+│   │   │   ├── Tasks/           # Управление задачами
+│   │   │   ├── Events/          # Календарь
+│   │   │   ├── Dashboard/       # Метрики
+│   │   │   └── Analytics/       # Статистика
+│   │   └── DTOs/                # Data Transfer Objects
+│   │
+│   ├── TaskMind.Infrastructure/  # 🔧 Infrastructure Layer
+│   │   ├── Persistence/         # EF Core DbContext
+│   │   ├── Repositories/        # Реализация репозиториев
+│   │   ├── Services/            # Email, Hashing, JWT
+│   │   └── Migrations/          # Database миграции
+│   │
+│   └── TaskMind.API/            # 🌐 Presentation Layer
+│       ├── Controllers/         # REST контроллеры
+│       ├── Middleware/          # Exception handling
+│       ├── Program.cs           # Entry point
+│       └── Startup.cs           # Service configuration
+│
+├── docs/                        # 📚 Документация
+├── Dockerfile                   # 🐳 Docker образ
+└── docker-compose.yml          # Оркестрация
 ```
 
-### Основные принципы
+### Ключевые принципы
 
-- **SOLID** - соблюдение всех принципов
-- **Result Pattern** - вместо исключений для бизнес-ошибок
+- **SOLID** - все принципы соблюдены
+- **CQRS** - разделение команд и запросов через MediatR
+- **Result Pattern** - типобезопасная обработка ошибок вместо исключений
 - **Repository Pattern** - абстракция над EF Core
-- **Value Objects** - Email, Color, TimeRange
-- **No overengineering** - только необходимый функционал
+- **Value Objects** - инкапсуляция бизнес-логики (Email, Color, TimeRange)
+- **Dependency Injection** - встроенный IoC контейнер
+- **Separation of Concerns** - чистое разделение слоев
 
-## Структура базы данных
+---
 
-### Основные таблицы
+## ⚡ Быстрый старт
 
-- **users** - пользователи
-- **tasks** - задачи с подзадачами и тегами
-- **subtasks** - подзадачи
-- **tags** - теги пользователя
-- **categories** - предустановленные категории (read-only)
-- **events** - события календаря
-- **appearance_settings** - настройки внешнего вида
-- **refresh_tokens** - JWT refresh токены
-- **password_reset_tokens** - токены сброса пароля
-- **email_verification_tokens** - токены подтверждения email
+### Требования
 
-## Настройка проекта
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [PostgreSQL 14+](https://www.postgresql.org/download/)
+- (Опционально) [Docker](https://www.docker.com/) для контейнеризации
 
-### 1. Требования
-
-- .NET 10 SDK
-- PostgreSQL 14+
-- IDE: Visual Studio 2022 / Rider / VS Code
-
-### 2. Клонирование и установка
+### 1. Клонирование репозитория
 
 ```bash
-git clone <repository-url>
-cd TaskMind
-dotnet restore
+git clone https://github.com/your-username/taskmind-api.git
+cd taskmind-api
 ```
 
-### 3. Настройка переменных окружения
+### 2. Настройка базы данных
 
-Для безопасного хранения credentials используйте **User Secrets** (рекомендуется для разработки):
+#### Через User Secrets (рекомендуется для разработки)
 
 ```bash
 cd src/TaskMind.API
 
-# Инициализация User Secrets
+# Инициализация
 dotnet user-secrets init
 
-# Настройка подключения к БД
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=taskmind;Username=postgres;Password=your_password"
+# Подключение к БД
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=task_mind;Username=postgres;Password=your_password"
 
-# Настройка JWT
-dotnet user-secrets set "Jwt:SecretKey" "your-super-secret-key-min-32-characters"
+# JWT Secret Key (минимум 32 символа)
+dotnet user-secrets set "Jwt:SecretKey" "your-super-secret-key-change-this-in-production-min-32-characters-long"
 
-# Настройка Email (Mailtrap Sandbox)
-dotnet user-secrets set "Email:Sandbox:Username" "your_mailtrap_username"
-dotnet user-secrets set "Email:Sandbox:Password" "your_mailtrap_password"
+# Email (Mailtrap Sandbox)
+dotnet user-secrets set "Email:Sandbox:Username" "your-mailtrap-username"
+dotnet user-secrets set "Email:Sandbox:Password" "your-mailtrap-password"
 ```
 
-Альтернативно, скопируйте `.env.example` в `.env` и заполните значения. 
+#### Через .env файл
 
-📖 **Подробнее:** см. `docs/ENVIRONMENT_SETUP.md`
+```bash
+# Скопировать шаблон
+cp .env.example .env
 
-### 4. Создание миграций и БД
+# Отредактировать .env с вашими настройками
+```
+
+📖 **Подробнее**: [`docs/ENVIRONMENT_SETUP.md`](docs/ENVIRONMENT_SETUP.md)
+
+### 3. Применение миграций
 
 ```bash
 # Установить EF Core Tools (если не установлено)
 dotnet tool install --global dotnet-ef
 
-# Создать миграцию
-dotnet ef migrations add InitialCreate --project src/TaskMind.Infrastructure --startup-project src/TaskMind.API
-
-# Применить миграцию
+# Применить миграции
 dotnet ef database update --project src/TaskMind.Infrastructure --startup-project src/TaskMind.API
 ```
 
-### 5. Запуск проекта
+### 4. Запуск приложения
 
 ```bash
 cd src/TaskMind.API
 dotnet run
 ```
 
-API будет доступно по адресу: `https://localhost:5001`  
-Swagger UI: `https://localhost:5001/swagger`
+API будет доступно по адресу:
+- **API**: http://localhost:5062
+- **Swagger UI**: http://localhost:5062/swagger
+- **Health Check**: http://localhost:5062/health
 
-## Конфигурация
+---
 
-### JWT настройки
+## 🐳 Docker развертывание
+
+### Быстрый старт с Docker Compose
+
+```bash
+# 1. Скопировать шаблон переменных окружения
+cp .env.docker .env
+
+# 2. Отредактировать .env (установить пароли, JWT секрет, email credentials)
+nano .env
+
+# 3. Запустить все сервисы
+docker-compose up -d
+
+# 4. Просмотр логов
+docker-compose logs -f api
+
+# 5. Применить миграции
+docker-compose exec api dotnet ef database update
+```
+
+API будет доступно по адресу: http://localhost:5062
+
+### Настройка портов
+
+Отредактируйте `.env`:
+
+```env
+API_PORT=8080        # Изменить порт API
+DB_PORT=5433         # Изменить порт PostgreSQL
+```
+
+### Управление контейнерами
+
+```bash
+# Остановка
+docker-compose stop
+
+# Перезапуск
+docker-compose restart
+
+# Удаление (с сохранением данных)
+docker-compose down
+
+# Удаление включая volumes (удалит БД!)
+docker-compose down -v
+```
+
+📖 **Полное руководство**: [`docs/DOCKER_DEPLOYMENT.md`](docs/DOCKER_DEPLOYMENT.md)
+
+---
+
+## 📡 API Endpoints
+
+### 🔐 Authentication (`/api/v1/auth`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/register` | Регистрация нового пользователя |
+| GET | `/verify-email` | Подтверждение email (из письма) |
+| POST | `/verify-email` | Повторная отправка кода |
+| POST | `/resend-verification` | Повторная отправка письма |
+| POST | `/login` | Вход в систему |
+| POST | `/refresh-token` | Обновление токенов |
+| POST | `/logout` | Выход из системы |
+| POST | `/forgot-password` | Запрос на сброс пароля |
+| POST | `/reset-password` | Сброс пароля |
+
+### 👤 User Profile (`/api/v1/user`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/profile` | Получить профиль |
+| PATCH | `/profile` | Обновить профиль (имя, рабочие часы) |
+| POST | `/change-password` | Изменить пароль |
+| DELETE | `/account` | Удалить аккаунт |
+| GET | `/appearance` | Получить настройки внешнего вида |
+| PATCH | `/appearance` | Обновить тему и акцент |
+
+### 📊 Dashboard (`/api/v1/dashboard`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/summary?date=` | Сводка дня (загрузка, приоритеты, дедлайны) |
+
+### ✅ Tasks (`/api/v1/tasks`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Список задач с фильтрами |
+| POST | `/` | Создать задачу |
+| GET | `/{id}` | Получить задачу по ID |
+| PATCH | `/{id}` | Обновить задачу |
+| DELETE | `/{id}` | Удалить задачу |
+| POST | `/{id}/subtasks` | Добавить подзадачу |
+| PATCH | `/subtasks/{id}` | Обновить подзадачу |
+| DELETE | `/subtasks/{id}` | Удалить подзадачу |
+
+**Фильтры для GET /tasks:**
+- `status` - Todo / InProgress / Done
+- `priority` - Low / Medium / High
+- `categoryId` - GUID категории
+- `tag` - название тега
+- `isOverdue` - true/false
+- `search` - поиск в title и description
+- `sortBy` - dueAt / priority / title / createdAt
+- `now` - текущее время для расчета overdue
+
+### 🏷️ Categories (`/api/v1/categories`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Список предустановленных категорий (read-only) |
+
+**Доступные категории:**
+- Design (Blue), Development (Green), Analytics (Purple), Mobile (Orange)
+- Backend (Indigo), Thesis (Red), Classes (Yellow), Sport (Teal)
+
+### 🔖 Tags (`/api/v1/tags`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/?search=` | Поиск тегов (autocomplete) |
+
+### 📅 Calendar Events (`/api/v1/events`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/?start_date=&end_date=` | События за период |
+| POST | `/` | Создать событие |
+| PATCH | `/{id}` | Обновить событие |
+| DELETE | `/{id}` | Удалить событие |
+
+### 📈 Analytics (`/api/v1/analytics`)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/summary?period=` | Общая статистика |
+| GET | `/completion-chart?period=` | График выполнения задач |
+| GET | `/daily-load?period=` | Загрузка по дням |
+| GET | `/by-category?period=` | Распределение по категориям |
+
+**Periods:** `day`, `week`, `month`, `year`
+
+---
+
+## ⚙️ Конфигурация
+
+### appsettings.json
 
 ```json
-"Jwt": {
-  "SecretKey": "минимум-32-символа-для-безопасности",
-  "Issuer": "TaskMind",
-  "Audience": "TaskMind",
-  "AccessTokenExpirationMinutes": "15"
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=task_mind;Username=postgres;Password=postgres"
+  },
+  "Jwt": {
+    "SecretKey": "your-secret-key-min-32-characters",
+    "Issuer": "TaskMind",
+    "Audience": "TaskMind",
+    "AccessTokenExpirationMinutes": "15"
+  },
+  "RefreshToken": {
+    "ExpirationDays": "7",
+    "RememberMeExpirationDays": "30"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:3000",
+      "http://localhost:5173"
+    ]
+  }
 }
 ```
 
-### Email настройки (SMTP)
+### Переменные окружения
 
-```json
-"Email": {
-  "SmtpHost": "localhost",
-  "SmtpPort": "587",
-  "SmtpUsername": "",
-  "SmtpPassword": "",
-  "FromEmail": "noreply@taskmind.com",
-  "FromName": "TaskMind"
-}
+Для Docker/Production используйте переменные окружения:
+
+```bash
+# Database
+DATABASE_URL=Host=postgres;Port=5432;Database=task_mind;Username=postgres;Password=secure_password
+
+# JWT
+JWT_SECRET_KEY=your-super-secret-key-change-this-in-production-min-32-characters-long
+
+# Email
+EMAIL_FROM=noreply@taskmind.com
+SMTP_HOST=smtp.mailtrap.io
+SMTP_PORT=587
+SMTP_USERNAME=your-username
+SMTP_API_TOKEN=your-token
+
+# App URLs
+FRONTEND_URL=https://app.taskmind.com
+BACKEND_URL=https://api.taskmind.com
+
+# CORS
+CORS_ALLOWED_ORIGINS=https://app.taskmind.com,https://admin.taskmind.com
 ```
 
-### CORS настройки
+---
 
-```json
-"Cors": {
-  "AllowedOrigins": [
-    "http://localhost:3000",
-    "http://localhost:5173"
-  ]
-}
-```
-
-## API Endpoints (MVP)
-
-### Auth (`/api/v1/auth`)
-- `POST /register` - регистрация
-- `POST /verify-email` - подтверждение email
-- `POST /resend-verification` - повторная отправка письма
-- `POST /login` - вход
-- `POST /refresh` - обновление токенов
-- `POST /logout` - выход
-- `POST /forgot-password` - запрос сброса пароля
-- `POST /reset-password` - сброс пароля
-
-### User (`/api/v1/user`)
-- `GET /profile` - профиль
-- `PATCH /profile` - обновление профиля
-- `POST /change-password` - смена пароля
-- `DELETE /account` - удаление аккаунта
-- `GET /appearance` - настройки внешнего вида
-- `PATCH /appearance` - обновление настроек
-
-### Dashboard (`/api/v1/dashboard`)
-- `GET /summary?date=` - сводка дня
-
-### Tasks (`/api/v1/tasks`)
-- `GET /` - список задач (с фильтрами)
-- `POST /` - создание задачи
-- `GET /{id}` - получение задачи
-- `PATCH /{id}` - обновление задачи
-- `DELETE /{id}` - удаление задачи
-- `POST /{id}/subtasks` - добавление подзадачи
-- `PATCH /subtasks/{id}` - обновление подзадачи
-- `DELETE /subtasks/{id}` - удаление подзадачи
-
-### Categories (`/api/v1/categories`)
-- `GET /` - список категорий (read-only)
-
-### Tags (`/api/v1/tags`)
-- `GET /?search=` - поиск тегов
-
-### Events (`/api/v1/events`)
-- `GET /?start_date=&end_date=` - события за период
-- `POST /` - создание события
-- `PATCH /{id}` - обновление события
-- `DELETE /{id}` - удаление события
-
-### Analytics (`/api/v1/analytics`)
-- `GET /summary?period=` - общая статистика
-- `GET /completion-chart?period=` - график выполнения
-- `GET /daily-load?period=` - нагрузка по дням
-- `GET /by-category?period=` - распределение по категориям
-
-## Бизнес-логика
-
-### Статусы задач
-- `todo` - к выполнению
-- `in_progress` - в работе
-- `done` - выполнено
-
-### Приоритеты
-- `low` - низкий
-- `medium` - средний (по умолчанию)
-- `high` - высокий
-
-### Прогресс задачи
-- Если есть подзадачи: `(завершенные / всего) × 100%`
-- Если подзадач нет: `100%` если done, иначе `0%`
-
-### Просрочка (overdue)
-Задача просрочена если: `due_at < now && status != done`
-
-### Day Load (нагрузка дня)
-```
-day_load_percent = Σ(estimated_time_minutes задач дня) / (рабочие_часы_в_минутах) × 100
-```
-Учитываются все задачи дня независимо от статуса.
-
-### Рабочие часы
-По умолчанию: 09:00 - 18:00 (9 часов = 540 минут)
-
-## Seed данных
-
-### Категории (предустановленные)
-После первой миграции будут созданы категории:
-- Design (Blue)
-- Development (Green)
-- Analytics (Purple)
-- Mobile (Orange)
-- Backend (Indigo)
-- Thesis (Red)
-- Classes (Yellow)
-- Sport (Teal)
-
-### Палитра цветов
-Доступные цвета для категорий, событий и акцента:
-`Blue, Green, Red, Yellow, Purple, Pink, Indigo, Teal, Orange, Gray`
-
-## Безопасность
+## 🔒 Безопасность
 
 ### Пароли
-- Минимум 8 символов
-- Хеширование: BCrypt (cost factor 11)
-- Хранится только хеш
+- **Минимальная длина**: 8 символов
+- **Хеширование**: BCrypt (cost factor 11)
+- **Хранение**: только хеш, оригинальный пароль не сохраняется
 
 ### JWT Токены
-- **Access token**: 15 минут (short-lived)
-- **Refresh token**: 7 дней (30 дней с remember_me)
-- Refresh токен хранится в БД как хеш
-- Автоматическая ротация при обновлении
+- **Access Token**: 15 минут (short-lived)
+- **Refresh Token**: 7 дней (30 дней с `remember_me`)
+- **Хранение**: Refresh токены хешируются через BCrypt
+- **Ротация**: автоматическая при обновлении
+- **Отзыв**: все токены отзываются при смене пароля
 
 ### Email верификация
-- Обязательна для входа
-- Токен действителен 24 часа
-- Одноразовый
+- **Обязательна** для входа в систему
+- **Срок действия**: 24 часа
+- **Одноразовый**: токен удаляется после использования
 
 ### Сброс пароля
-- Токен действителен 1 час
-- Одноразовый
-- Все refresh токены отзываются при смене пароля
+- **Срок действия**: 1 час
+- **Одноразовый**: токен удаляется после использования
+- **Безопасность**: все refresh токены отзываются при смене пароля
 
-## Что НЕ входит в MVP
+### CORS
+- Настраиваемые origins
+- Поддержка credentials
+- Wildcard поддержка для development
 
-❌ Командная работа, workspace, проекты  
-❌ OAuth (Google, GitHub)  
-❌ Интеграции (Calendar, Slack, Telegram)  
-❌ Подписки и биллинг  
-❌ AI функции (будут в этапе 2)  
-❌ Зависимости между задачами  
-❌ Soft-delete  
-❌ Экспорт данных  
-❌ Real-time (WebSocket/SSE)  
-❌ Уведомления push/email о задачах  
+---
 
-## Разработка
+## 📚 Документация
 
-### Структура команд/запросов (MediatR)
+- 📖 [README.md](README.md) - основная документация (этот файл)
+- 🐳 [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) - развертывание в Docker
+- 🔐 [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) - настройка переменных окружения
+- 📧 [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) - настройка email-сервиса (Mailtrap)
+- 📝 [.env.example](.env.example) - шаблон переменных окружения
+- 📝 [.env.docker](.env.docker) - шаблон для Docker
+- 📜 [CHANGELOG.md](CHANGELOG.md) - история изменений
 
-Пример команды:
-```csharp
-// Application/Features/Auth/Commands/Register/RegisterCommand.cs
-public record RegisterCommand(
-    string FullName,
-    string Email,
-    string Password,
-    string PasswordConfirmation
-) : IRequest<Result<RegisterResponse>>;
+---
+
+## 🧪 Разработка
+
+### Создание новой миграции
+
+```bash
+dotnet ef migrations add MigrationName --project src/TaskMind.Infrastructure --startup-project src/TaskMind.API
 ```
 
-Пример обработчика:
+### Откат миграции
+
+```bash
+dotnet ef database update PreviousMigrationName --project src/TaskMind.Infrastructure --startup-project src/TaskMind.API
+```
+
+### Пример использования CQRS
+
+**Command:**
 ```csharp
-public class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<RegisterResponse>>
+public record CreateTaskCommand(CreateTaskRequest Request) : IRequest<Result<TaskResponse>>;
+
+public class CreateTaskCommandHandler : IRequestHandler<CreateTaskCommand, Result<TaskResponse>>
 {
     // Dependency injection
-    // Логика команды
-    // Возврат Result<T>
+    // Business logic
+    // Return Result<T>
 }
 ```
 
-### Валидация (FluentValidation)
-
+**Query:**
 ```csharp
-public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
+public record GetTasksQuery(...) : IRequest<Result<List<TaskResponse>>>;
+
+public class GetTasksQueryHandler : IRequestHandler<GetTasksQuery, Result<List<TaskResponse>>>
 {
-    public RegisterCommandValidator()
-    {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
-        RuleFor(x => x.Password).MinimumLength(8);
-        // ...
-    }
+    // Read-only logic
 }
 ```
 
@@ -329,56 +474,65 @@ return Result.Success(data);
 // Failure
 return Result.Failure<T>(Error.Validation("Invalid input"));
 
-// Типы ошибок
-Error.NotFound("User", userId)
+// Error types
+Error.NotFound("Task", taskId)
 Error.Validation("Password too short")
 Error.Conflict("Email already exists")
 Error.Unauthorized()
 Error.Forbidden()
-Error.Internal()
 ```
 
-## Roadmap
+---
 
-### ✅ Фаза 1: Фундамент (ВЫПОЛНЕНО)
-- [x] Структура проекта (Clean Architecture)
-- [x] Domain слой (Entities, Value Objects, Enums)
-- [x] Application слой (Interfaces, Result Pattern)
-- [x] Infrastructure слой (EF Core, Repositories, Services)
-- [x] API слой (Program.cs, Configuration)
+## 🗺️ Roadmap
 
-### 🚧 Фаза 2: Auth система (СЛЕДУЮЩЕЕ)
-- [ ] JWT сервис с refresh ротацией
-- [ ] Email верификация
-- [ ] Сброс пароля
-- [ ] Rate limiting для auth endpoints
+### ✅ Phase 1: MVP Core (Completed)
+- [x] Clean Architecture setup
+- [x] Authentication & Authorization (JWT + Refresh)
+- [x] User Profile & Settings
+- [x] Tasks CRUD with subtasks and tags
+- [x] Calendar Events
+- [x] Dashboard metrics
+- [x] Analytics endpoints
+- [x] Docker deployment ready
 
-### ⏳ Фаза 3-7: MVP Features
-- [ ] User & Settings
-- [ ] Tasks CRUD
-- [ ] Calendar & Events
-- [ ] Analytics
-- [ ] Dashboard
+### 🔮 Phase 2: Advanced Features
+- [ ] OAuth (Google, GitHub)
+- [ ] Real-time notifications (SignalR)
+- [ ] File attachments for tasks
+- [ ] Task templates
+- [ ] Recurring events
+- [ ] Export data (JSON, CSV)
+- [ ] Mobile API optimizations
 
-### 🔮 Этап 2: AI Functions (после MVP)
-- [ ] AI Assistant Chat
-- [ ] Task Breakdown
-- [ ] Rescheduling
-- [ ] Daily Insight
-- [ ] Planner
+### 🤖 Phase 3: AI Integration
+- [ ] AI Chat Assistant
+- [ ] Smart task breakdown
+- [ ] Auto-scheduling suggestions
+- [ ] Daily insights generation
+- [ ] Productivity predictions
 
-## Документация
+---
 
-- 📖 [README.md](README.md) - основная документация
-- 🧪 [TESTING_GUIDE.md](TESTING_GUIDE.md) - руководство по тестированию API
-- 📧 [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) - настройка email-сервиса (Mailtrap)
-- 🔐 [docs/ENVIRONMENT_SETUP.md](docs/ENVIRONMENT_SETUP.md) - настройка переменных окружения
-- 📝 [.env.example](.env.example) - пример файла переменных окружения
+## 📄 Лицензия
 
-## Контакты и поддержка
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-Вопросы и предложения: [укажите контакты]
+---
 
-## Лицензия
+## 🤝 Контакты
 
-[Укажите лицензию]
+- **Author**: Your Name
+- **Email**: your.email@example.com
+- **GitHub**: [@your-username](https://github.com/your-username)
+- **Issues**: [GitHub Issues](https://github.com/your-username/taskmind-api/issues)
+
+---
+
+<div align="center">
+
+**Built with ❤️ using .NET 10 and Clean Architecture**
+
+[⬆ Back to top](#-taskmind-backend-api)
+
+</div>

@@ -1,0 +1,59 @@
+# Docker ignore file for TaskMind API
+# Excludes unnecessary files from Docker build context
+
+# Build outputs
+**/bin/
+**/obj/
+**/out/
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+**/.env
+
+# Documentation (not needed in container)
+*.md
+docs/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker files themselves
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Test files
+test_auth.bat
+test_auth.sh
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+# IDEs
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

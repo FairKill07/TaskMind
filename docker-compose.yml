@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskmind-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: task_mind
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - taskmind-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # TaskMind API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskmind-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Application
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      PORT: ${API_PORT:-5062}
+      HOST: 0.0.0.0
+      
+      # Database
+      ConnectionStrings__DefaultConnection: "User ID=postgres;Password=${DB_PASSWORD:-postgres};Host=postgres;Port=5432;Database=task_mind"
+      
+      # JWT
+      Jwt__SecretKey: ${JWT_SECRET_KEY:-your-super-secret-key-change-this-in-production-min-32-characters-long}
+      Jwt__Issuer: TaskMind
+      Jwt__Audience: TaskMind
+      Jwt__AccessTokenExpirationMinutes: 15
+      
+      # Refresh Token
+      RefreshToken__ExpirationDays: 7
+      RefreshToken__RememberMeExpirationDays: 30
+      
+      # Email
+      Email__UseSandbox: ${EMAIL_USE_SANDBOX:-true}
+      Email__FromEmail: ${EMAIL_FROM:-noreply@taskmind.com}
+      Email__FromName: TaskMind
+      Email__Sandbox__Host: ${EMAIL_SANDBOX_HOST:-sandbox.smtp.mailtrap.io}
+      Email__Sandbox__Port: ${EMAIL_SANDBOX_PORT:-2525}
+      Email__Sandbox__Username: ${EMAIL_SANDBOX_USERNAME}
+      Email__Sandbox__Password: ${EMAIL_SANDBOX_PASSWORD}
+      Email__Production__Host: ${EMAIL_PROD_HOST:-live.smtp.mailtrap.io}
+      Email__Production__Port: ${EMAIL_PROD_PORT:-587}
+      Email__Production__Username: ${EMAIL_PROD_USERNAME:-api}
+      Email__Production__ApiToken: ${EMAIL_PROD_API_TOKEN}
+      
+      # App URLs
+      App__FrontendUrl: ${FRONTEND_URL:-http://localhost:3000}
+      App__BackendUrl: ${BACKEND_URL:-http://localhost:5062}
+      
+      # CORS
+      Cors__AllowedOrigins__0: ${CORS_ORIGIN_1:-http://localhost:3000}
+      Cors__AllowedOrigins__1: ${CORS_ORIGIN_2:-http://localhost:5173}
+      Cors__AllowedOrigins__2: ${CORS_ORIGIN_3:-http://localhost:8080}
+      
+      # Token Expiration
+      TokenExpiration__EmailVerificationHours: 24
+      TokenExpiration__PasswordResetHours: 1
+      
+      # Settings
+      UseHttpsRedirection: false
+    ports:
+      - "${API_PORT:-5062}:5062"
+    networks:
+      - taskmind-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5062/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  taskmind-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
