@@ -1,0 +1,7 @@
+{
+  "profiles": {
+    "TaskMind.Domain": {
+      "commandName": "Project"
+    }
+  }
+}

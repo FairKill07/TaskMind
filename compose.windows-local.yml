@@ -1,0 +1,7 @@
+services:
+  postgres:
+    ports: !override
+      - '127.0.0.1:15433:5432'
+  api:
+    ports: !override
+      - '127.0.0.1:15062:5062'

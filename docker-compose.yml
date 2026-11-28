@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: taskmind-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskmind
+      POSTGRES_PASSWORD: taskmind_local
+      POSTGRES_DB: taskmind
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - taskmind-network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U taskmind -d taskmind']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    image: taskmind-api:latest
+    networks:
+      - taskmind-network
+    ports:
+      - '127.0.0.1:5062:5062'
+    environment:
+      AI__ApiKey: ${AI__ApiKey:-}
+      AI__Model: ${AI__Model:-gpt-4o-mini}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=taskmind;Username=taskmind;Password=taskmind_local
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: ['tools']
+    working_dir: /work
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=taskmind;Username=taskmind;Password=taskmind_local
+    volumes:
+      - ./src:/source/src:ro
+      - nuget-cache:/root/.nuget/packages
+    networks:
+      - taskmind-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        cp -r /source/src /work/src
+        find /work/src -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} +
+        dotnet tool install dotnet-ef --version 10.0.12 --tool-path /tools
+        dotnet restore src/TaskMind.API
+        /tools/dotnet-ef database update --project src/TaskMind.Infrastructure --startup-project src/TaskMind.API
+
+volumes:
+  postgres-data:
+  nuget-cache:
+
+networks:
+  taskmind-network:
+    driver: bridge

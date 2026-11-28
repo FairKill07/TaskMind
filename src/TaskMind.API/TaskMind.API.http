@@ -1,0 +1,33 @@
+@TaskMind.API_HostAddress = http://localhost:5062
+
+### Health Check
+GET {{TaskMind.API_HostAddress}}/api/v1/health
+Accept: application/json
+
+### Database Health Check
+GET {{TaskMind.API_HostAddress}}/api/v1/health/db
+Accept: application/json
+
+### Register User
+POST {{TaskMind.API_HostAddress}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test User",
+  "email": "test@example.com",
+  "password": "Test123!",
+  "passwordConfirmation": "Test123!",
+  "termsAccepted": true
+}
+
+### Login
+POST {{TaskMind.API_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "Test123!",
+  "rememberMe": false
+}
+
+###
