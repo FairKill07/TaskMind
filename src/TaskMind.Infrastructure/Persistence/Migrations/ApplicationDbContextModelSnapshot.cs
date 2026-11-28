@@ -463,6 +463,29 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                     b.ToTable("AssistantActions");
                 });
 
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantThread", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AssistantThreads");
+                });
+
             modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantTurn", b =>
                 {
                     b.Property<long>("Id")
@@ -485,6 +508,9 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasColumnType("text");
@@ -494,8 +520,10 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId", "ClientMessageId")
+                    b.HasIndex("ThreadId", "ClientMessageId")
                         .IsUnique();
+
+                    b.HasIndex("ThreadId", "Id");
 
                     b.HasIndex("UserId", "Id");
 
@@ -744,8 +772,23 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                     b.Navigation("Turn");
                 });
 
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantThread", b =>
+                {
+                    b.HasOne("TaskMind.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantTurn", b =>
                 {
+                    b.HasOne("TaskMind.Infrastructure.Persistence.AssistantThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("TaskMind.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
