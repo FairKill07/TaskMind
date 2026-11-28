@@ -23,6 +23,8 @@ public class Startup
     public void ConfigureServices(IServiceCollection services)
     {
         // Controllers
+        services.AddHttpClient("TaskBreakdown", client =>
+            client.Timeout = TimeSpan.FromSeconds(45));
         services.AddControllers()
             .AddJsonOptions(options =>
             {

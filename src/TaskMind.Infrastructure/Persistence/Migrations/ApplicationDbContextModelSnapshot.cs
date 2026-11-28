@@ -44,6 +44,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TaskMind.Domain.Entities.Category", b =>
                 {
                     b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -59,6 +60,48 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("categories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000001"),
+                            Name = "Design"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000002"),
+                            Name = "Development"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000003"),
+                            Name = "Analytics"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000004"),
+                            Name = "Mobile"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000005"),
+                            Name = "Backend"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000006"),
+                            Name = "Thesis"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000007"),
+                            Name = "Classes"
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-0000-0000-0000-000000000008"),
+                            Name = "Sport"
+                        });
                 });
 
             modelBuilder.Entity("TaskMind.Domain.Entities.EmailVerificationToken", b =>
@@ -392,7 +435,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("task_id");
 
-                    b.ToTable("task_tags", (string)null);
+                    b.ToTable("task_tags");
                 });
 
             modelBuilder.Entity("TaskMind.Domain.Entities.AppearanceSettings", b =>
@@ -416,7 +459,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("AppearanceSettingsUserId");
 
-                            b1.ToTable("appearance_settings", (string)null);
+                            b1.ToTable("appearance_settings");
 
                             b1.WithOwner()
                                 .HasForeignKey("AppearanceSettingsUserId");
@@ -441,10 +484,52 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("CategoryId");
 
-                            b1.ToTable("categories", (string)null);
+                            b1.ToTable("categories");
 
                             b1.WithOwner()
                                 .HasForeignKey("CategoryId");
+
+                            b1.HasData(
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000001"),
+                                    Value = "Blue"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000002"),
+                                    Value = "Green"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000003"),
+                                    Value = "Purple"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000004"),
+                                    Value = "Orange"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000005"),
+                                    Value = "Indigo"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000006"),
+                                    Value = "Red"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000007"),
+                                    Value = "Yellow"
+                                },
+                                new
+                                {
+                                    CategoryId = new Guid("10000000-0000-0000-0000-000000000008"),
+                                    Value = "Teal"
+                                });
                         });
 
                     b.Navigation("Color")
@@ -481,7 +566,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("EventId");
 
-                            b1.ToTable("events", (string)null);
+                            b1.ToTable("events");
 
                             b1.WithOwner()
                                 .HasForeignKey("EventId");
@@ -559,7 +644,7 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                             b1.HasIndex("Value")
                                 .IsUnique();
 
-                            b1.ToTable("users", (string)null);
+                            b1.ToTable("users");
 
                             b1.WithOwner()
                                 .HasForeignKey("UserId");

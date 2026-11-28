@@ -41,7 +41,9 @@ public sealed class PlannerSnapshotProvider : IPlannerSnapshotProvider
             return Result.Failure<PlannerSnapshot>(Error.PlannerUnauthorized());
         }
 
-        var taskRecords = await _repository.GetActiveTasksAsync(userId, cancellationToken);
+        var activeTasks = await _repository.GetActiveTasksAsync(userId, cancellationToken);
+        var taskRecords = activeTasks.Where(t => NormalizeUtc(t.DueAt) is DateTime due &&
+            DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(due, timeZone)) == date).ToList();
         var eventRecords = await _repository.GetEventsAsync(userId, date, cancellationToken);
 
         var categoryIds = taskRecords

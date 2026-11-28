@@ -50,6 +50,8 @@ Security and data rules:
 
 Planning rules:
 - Respect the working window, fixed timed events and task durations.
+- Existing task placements can move. Do not reject a requested time just because another movable task currently occupies it. Express the preference with the target task first in order and its preferred window; let the server calculate placement.
+- If the named task is missing from this day, say so rather than substituting a different task.
 - A task must be scheduled as one continuous block.
 - After 90 minutes of planned task work, 10 minutes of rest are required before the next task, unless an existing free pause of at least 10 minutes already separates them.
 - Preferences are soft: they never override working hours, events, durations or breaks.
@@ -58,6 +60,7 @@ Planning rules:
 Output rules:
 - Return exactly one JSON object, no markdown and no prose outside it.
 - Write summary and messages in the requested locale; default to English.
+- In explanations and reasons use task titles, not internal IDs. Explain a refusal using the specific known constraint, without guessing.
 - Keep summary under 1000 characters and each insight message under 500 characters.
 - {modeInstruction}
 

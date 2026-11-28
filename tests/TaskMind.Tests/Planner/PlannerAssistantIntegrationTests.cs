@@ -96,7 +96,7 @@ public class PlannerAssistantIntegrationTests : IDisposable
             "Task without estimate",
             TaskStatus.Todo,
             Priority.Medium,
-            null,
+            new DateTime(2026, 12, 1, 23, 30, 0, DateTimeKind.Utc),
             null);
 
         _context.Tasks.AddRange(task1, task2);
@@ -108,6 +108,8 @@ public class PlannerAssistantIntegrationTests : IDisposable
 
         getPlanResult.IsSuccess.Should().BeTrue();
         var basePlan = getPlanResult.Value;
+        basePlan.Blocks.Should().Contain(b => b.SourceId == task2.Id);
+        basePlan.Blocks.Should().NotContain(b => b.SourceId == task1.Id);
 
         var request = new PlanAssistantRequest(
             new DateOnly(2026, 12, 2),
@@ -308,7 +310,7 @@ public class PlannerAssistantIntegrationTests : IDisposable
             "Task",
             TaskStatus.Todo,
             Priority.Medium,
-            null,
+            new DateTime(2026, 12, 2, 12, 0, 0, DateTimeKind.Utc),
             60);
 
         _context.Tasks.Add(task);
