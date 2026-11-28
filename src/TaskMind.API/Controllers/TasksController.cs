@@ -30,7 +30,7 @@ public class TasksController : ControllerBase
     /// <summary>
     /// Get all tasks with optional filters and sorting
     /// </summary>
-    /// <param name="status">Filter by task status (Todo, InProgress, Done)</param>
+    /// <param name="status">Filter by task status (Todo, InProgress, Done, Review)</param>
     /// <param name="priority">Filter by priority (Low, Medium, High)</param>
     /// <param name="categoryId">Filter by category ID</param>
     /// <param name="tag">Filter by tag name</param>

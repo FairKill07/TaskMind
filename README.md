@@ -281,7 +281,7 @@ docker-compose down -v
 | DELETE | `/subtasks/{id}` | Удалить подзадачу |
 
 **Фильтры для GET /tasks:**
-- `status` - Todo / InProgress / Done
+- `status` - Todo / InProgress / Done / Review
 - `priority` - Low / Medium / High
 - `categoryId` - GUID категории
 - `tag` - название тега
