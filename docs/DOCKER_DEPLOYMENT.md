@@ -1,497 +1,503 @@
-# 🐳 Docker Deployment Guide
+# TaskMind Docker Deployment Guide
 
-Это руководство поможет развернуть TaskMind API в Docker с подключением к существующей базе данных.
+## 🐳 Быстрый старт с Docker
 
----
+### Предварительные требования
 
-## 📋 Предварительные требования
-
-- Docker Engine 20.10+
+- Docker 20.10+
 - Docker Compose 2.0+
-- Существующая PostgreSQL база данных (14+)
+- PostgreSQL (может быть внешним или в отдельном контейнере)
 
 ---
 
-## 🚀 Быстрый старт
+## 📋 Настройка окружения
 
-### 1. Подготовка окружения
-
-**Важно:** API **НЕ создает** базу данных автоматически. У вас должна быть готовая PostgreSQL база данных.
-
-Скопируйте файл с переменными окружения:
+### 1. Создать .env файл
 
 ```bash
-cp .env.docker .env
+cp .env.example .env
 ```
 
-### 2. Настройка .env файла
+### 2. Отредактировать .env
 
-Отредактируйте `.env` и установите свои значения:
-
-```env
-# Подключение к вашей базе данных
-DATABASE_URL=User ID=postgres;Password=your_password;Host=192.168.0.113;Port=5432;Database=task_mind
-
-# JWT секретный ключ (минимум 32 символа!)
-JWT_SECRET_KEY=your-super-secret-key-change-this-in-production-min-32-characters-long
-
-# Email настройки (Mailtrap для тестирования)
-EMAIL_SANDBOX_USERNAME=your-mailtrap-username
-EMAIL_SANDBOX_PASSWORD=your-mailtrap-password
-```
-
-**Важные параметры:**
-
-| Параметр | Описание | Обязательный |
-|----------|----------|--------------|
-| `DATABASE_URL` | Строка подключения к PostgreSQL | ✅ Да |
-| `JWT_SECRET_KEY` | Секретный ключ для JWT (мин 32 символа) | ✅ Да |
-| `EMAIL_SANDBOX_USERNAME` | Mailtrap username для email | ✅ Да |
-| `EMAIL_SANDBOX_PASSWORD` | Mailtrap password | ✅ Да |
-
-### 3. Применение миграций базы данных
-
-**Перед первым запуском** примените миграции к вашей базе данных:
+Минимальная конфигурация:
 
 ```bash
-# Локально (если у вас установлен .NET SDK)
-cd src/TaskMind.API
-dotnet ef database update --project ../TaskMind.Infrastructure
+# Database Configuration
+DATABASE_URL=Host=your-postgres-host;Port=5432;Database=task_mind;Username=postgres;Password=your_password
 
-# ИЛИ через Docker (после первого запуска контейнера)
-docker-compose exec api dotnet ef database update
+# JWT Configuration (обязательно изменить!)
+JWT_SECRET_KEY=your-super-secret-key-min-32-characters-change-this-in-production
+
+# AI Configuration
+AI_PROVIDER=mock  # или "gemini" для использования Google Gemini API
+AI_GEMINI_API_KEY=  # заполнить только если AI_PROVIDER=gemini
 ```
 
-### 4. Запуск контейнера
+---
+
+## 🚀 Запуск
+
+### С mock AI-провайдером (по умолчанию, без внешних API)
 
 ```bash
 # Сборка и запуск
 docker-compose up -d
 
-# Просмотр логов
+# Проверка логов
 docker-compose logs -f api
+
+# Проверка здоровья
+curl http://localhost:5062/health
 ```
 
-API будет доступен по адресу:
-- **Swagger UI**: http://localhost:5062/swagger
-- **Health Check**: http://localhost:5062/health
-
----
-
-## ⚙️ Конфигурация
-
-### Изменение порта API
-
-Отредактируйте `.env`:
-
-```env
-API_PORT=8080        # API будет доступен на порту 8080
-```
-
-Или укажите при запуске:
+### С Google Gemini API
 
 ```bash
-API_PORT=8080 docker-compose up -d
-```
+# 1. Получить API-ключ: https://ai.google.dev/
 
-### Подключение к базе данных
+# 2. Отредактировать .env
+nano .env
+# Установить:
+# AI_PROVIDER=gemini
+# AI_GEMINI_API_KEY=your-gemini-api-key
 
-#### Формат строки подключения:
-
-```env
-DATABASE_URL=User ID=username;Password=password;Host=hostname;Port=5432;Database=dbname
-```
-
-#### Примеры:
-
-**Локальная PostgreSQL:**
-```env
-DATABASE_URL=User ID=postgres;Password=postgres;Host=host.docker.internal;Port=5432;Database=task_mind
-```
-
-**Удаленная БД:**
-```env
-DATABASE_URL=User ID=myuser;Password=securepass;Host=192.168.1.100;Port=5432;Database=task_mind
-```
-
-**PostgreSQL в Docker сети:**
-```env
-DATABASE_URL=User ID=postgres;Password=postgres;Host=postgres_container;Port=5432;Database=task_mind
-```
-
-**Важно:** Если БД на том же хосте, используйте:
-- Windows/Mac: `host.docker.internal`
-- Linux: IP адрес хоста или добавьте `--network="host"` в docker-compose
-
-### CORS настройка
-
-Для работы с несколькими фронтендами отредактируйте `.env`:
-
-```env
-CORS_ORIGIN_1=http://localhost:3000
-CORS_ORIGIN_2=https://app.taskmind.com
-CORS_ORIGIN_3=https://admin.taskmind.com
-```
-
-Для разрешения всех origins (только development!):
-
-```env
-CORS_ORIGIN_1=*
-```
-
-### Email конфигурация
-
-**Development (Mailtrap):**
-```env
-EMAIL_USE_SANDBOX=true
-EMAIL_SANDBOX_USERNAME=your-username
-EMAIL_SANDBOX_PASSWORD=your-password
-```
-
-**Production:**
-```env
-EMAIL_USE_SANDBOX=false
-EMAIL_FROM=noreply@yourdomain.com
-EMAIL_PROD_HOST=smtp.gmail.com
-EMAIL_PROD_PORT=587
-EMAIL_PROD_USERNAME=your-email@gmail.com
-EMAIL_PROD_API_TOKEN=your-app-password
+# 3. Запустить
+docker-compose up -d
 ```
 
 ---
 
-## 🔧 Управление
+## 🔧 Конфигурация AI в Docker
 
-### Остановка и запуск
+### Переменные окружения в docker-compose.yml
+
+```yaml
+environment:
+  # AI Configuration
+  AI__Provider: ${AI_PROVIDER:-mock}
+  AI__Gemini__ApiKey: ${AI_GEMINI_API_KEY:-}
+  AI__Gemini__Model: ${AI_GEMINI_MODEL:-gemini-1.5-flash}
+  AI__Gemini__Temperature: ${AI_GEMINI_TEMPERATURE:-0.3}
+  AI__Gemini__MaxOutputTokens: ${AI_GEMINI_MAX_OUTPUT_TOKENS:-2048}
+  AI__Gemini__TimeoutSeconds: ${AI_GEMINI_TIMEOUT_SECONDS:-30}
+```
+
+### Параметры в .env
 
 ```bash
-# Остановка
-docker-compose stop
+# AI Provider: "mock" или "gemini"
+AI_PROVIDER=mock
 
-# Запуск
-docker-compose start
+# Gemini API Configuration (только если AI_PROVIDER=gemini)
+AI_GEMINI_API_KEY=AIzaSy...  # Ваш ключ от Google
+AI_GEMINI_MODEL=gemini-1.5-flash
+AI_GEMINI_TEMPERATURE=0.3
+AI_GEMINI_MAX_OUTPUT_TOKENS=2048
+AI_GEMINI_TIMEOUT_SECONDS=30
+```
 
-# Перезапуск
+---
+
+## 🔄 Переключение между mock и Gemini
+
+### Метод 1: Редактирование .env
+
+```bash
+# Переключиться на Gemini
+nano .env
+# Изменить: AI_PROVIDER=gemini
+# Добавить: AI_GEMINI_API_KEY=your-key
+
+# Перезапустить контейнер
 docker-compose restart api
 ```
 
-### Удаление контейнера
+### Метод 2: Переменные окружения при запуске
 
 ```bash
-# Остановка и удаление контейнера
-docker-compose down
+# Запуск с Gemini
+AI_PROVIDER=gemini AI_GEMINI_API_KEY=your-key docker-compose up -d
 
-# Полная очистка (включая образы)
-docker-compose down --rmi all
-```
-
-### Просмотр логов
-
-```bash
-# Все логи в реальном времени
-docker-compose logs -f api
-
-# Последние 100 строк
-docker-compose logs --tail=100 api
-
-# Логи с временными метками
-docker-compose logs -f -t api
-```
-
-### Обновление после изменения кода
-
-```bash
-# Пересборка образа
-docker-compose build api
-
-# Пересборка и перезапуск
-docker-compose up -d --build api
-
-# Без кэша (полная пересборка)
-docker-compose build --no-cache api
+# Запуск с mock
+AI_PROVIDER=mock docker-compose up -d
 ```
 
 ---
 
-## 🗄️ Работа с базой данных
+## 📊 Проверка конфигурации
 
-### Применение миграций
-
-```bash
-# Через запущенный контейнер
-docker-compose exec api dotnet ef database update
-
-# Создание новой миграции (локально)
-cd src/TaskMind.API
-dotnet ef migrations add MigrationName --project ../TaskMind.Infrastructure
-```
-
-### Откат миграции
+### 1. Проверить логи при старте
 
 ```bash
-docker-compose exec api dotnet ef database update PreviousMigrationName
+docker-compose logs api | grep -i "ai"
 ```
 
-### Проверка состояния миграций
+**Ожидаемый вывод с mock:**
+```
+info: TaskMind.Infrastructure.DependencyInjection[0]
+      AI Provider: mock
+info: TaskMind.Infrastructure.AI.MockAiClient[0]
+      Mock AI client initialized
+```
+
+**Ожидаемый вывод с Gemini:**
+```
+info: TaskMind.Infrastructure.DependencyInjection[0]
+      AI Provider: gemini
+info: TaskMind.Infrastructure.AI.GeminiAiClient[0]
+      Gemini AI client initialized with model: gemini-1.5-flash
+```
+
+### 2. Проверить через API
 
 ```bash
-docker-compose exec api dotnet ef migrations list
+# Получить токен
+TOKEN=$(curl -X POST http://localhost:5062/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"Test123!"}' \
+  | jq -r '.accessToken')
+
+# Получить план
+PLAN=$(curl -X GET "http://localhost:5062/api/v1/planner/day?timeZone=Europe/Kyiv" \
+  -H "Authorization: Bearer $TOKEN")
+
+VERSION=$(echo $PLAN | jq -r '.planVersion')
+
+# Запросить AI
+curl -X POST http://localhost:5062/api/v1/planner/assistant \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"timeZone\": \"Europe/Kyiv\",
+    \"planVersion\": \"$VERSION\",
+    \"mode\": \"analyze\"
+  }" | jq '.insights[].message'
 ```
 
-### Seed данных
-
-После применения миграций автоматически создаются:
-- 8 предустановленных категорий
-- Начальная структура таблиц
+**С mock:** "This is a mock response..."  
+**С Gemini:** Реальный AI-ответ
 
 ---
 
-## 🔍 Troubleshooting
+## 🗄️ Настройка с PostgreSQL в Docker
 
-### API не запускается
+### docker-compose.yml с БД
 
-1. **Проверьте логи:**
+```yaml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskmind-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: task_mind
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - taskmind-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: fairkill07/taskmind-api:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskmind-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=task_mind;Username=postgres;Password=${DB_PASSWORD}"
+      AI__Provider: ${AI_PROVIDER:-mock}
+      AI__Gemini__ApiKey: ${AI_GEMINI_API_KEY:-}
+      # ... остальные переменные
+    ports:
+      - "5062:5062"
+    networks:
+      - taskmind-network
+
+volumes:
+  postgres-data:
+
+networks:
+  taskmind-network:
+    driver: bridge
+```
+
+### .env для полной конфигурации
+
 ```bash
-docker-compose logs api
+# Database
+DB_PASSWORD=secure_password_here
+
+# AI Configuration
+AI_PROVIDER=gemini
+AI_GEMINI_API_KEY=AIzaSy...
+
+# JWT (обязательно изменить!)
+JWT_SECRET_KEY=your-super-secret-key-min-32-characters-long
 ```
 
-2. **Проверьте подключение к БД:**
+---
+
+## 🔐 Безопасность
+
+### ✅ Правильно:
+
 ```bash
-# Убедитесь, что БД доступна из контейнера
-docker-compose exec api ping your_db_host
+# .env файл с секретами (добавлен в .gitignore)
+AI_GEMINI_API_KEY=AIzaSy...
+JWT_SECRET_KEY=...
+
+# docker-compose.yml ссылается на переменные
+AI__Gemini__ApiKey: ${AI_GEMINI_API_KEY}
 ```
 
-3. **Проверьте переменные окружения:**
+### ❌ Неправильно:
+
+```yaml
+# НЕ хардкодите ключи в docker-compose.yml!
+environment:
+  AI__Gemini__ApiKey: "AIzaSy..."  # ❌ Плохо
+```
+
+---
+
+## 📝 Примеры .env
+
+### Для разработки (mock)
+
 ```bash
-docker-compose config
+# Database
+DATABASE_URL=Host=localhost;Port=5432;Database=task_mind;Username=postgres;Password=postgres
+
+# JWT
+JWT_SECRET_KEY=dev-secret-key-change-in-production-min-32-chars
+
+# AI - mock provider (no external API calls)
+AI_PROVIDER=mock
+
+# Email (optional for dev)
+EMAIL_USE_SANDBOX=true
+EMAIL_SANDBOX_USERNAME=
+EMAIL_SANDBOX_PASSWORD=
 ```
 
-### Ошибка подключения к базе данных
+### Для staging (Gemini)
 
-**Симптом:** `Connection refused` или `timeout`
-
-**Решения:**
-
-1. **Проверьте доступность БД:**
 ```bash
-# Если БД на localhost
-DATABASE_URL=User ID=postgres;Password=postgres;Host=host.docker.internal;Port=5432;Database=task_mind
+# Database
+DATABASE_URL=Host=staging-db.example.com;Port=5432;Database=task_mind;Username=postgres;Password=secure_password
+
+# JWT
+JWT_SECRET_KEY=staging-secret-key-must-be-at-least-32-characters-long
+
+# AI - Gemini provider
+AI_PROVIDER=gemini
+AI_GEMINI_API_KEY=AIzaSyBbkV...  # Staging API key
+AI_GEMINI_MODEL=gemini-1.5-flash
+AI_GEMINI_TEMPERATURE=0.3
+
+# Email
+EMAIL_USE_SANDBOX=true
+EMAIL_SANDBOX_USERNAME=staging_username
+EMAIL_SANDBOX_PASSWORD=staging_password
 ```
 
-2. **Для Linux используйте IP хоста:**
+### Для production (Gemini + all features)
+
 ```bash
-# Узнайте IP
-ip addr show docker0
+# Database (Azure PostgreSQL)
+DATABASE_URL=Host=prod-db.postgres.database.azure.com;Port=5432;Database=task_mind;Username=admin@prod-db;Password=secure_password;SslMode=Require
 
-# Используйте в DATABASE_URL
-Host=172.17.0.1
+# JWT (хранить в Azure Key Vault или AWS Secrets Manager)
+JWT_SECRET_KEY=${KEY_VAULT_JWT_SECRET}
+
+# AI - Gemini provider (ключ из secrets manager)
+AI_PROVIDER=gemini
+AI_GEMINI_API_KEY=${KEY_VAULT_GEMINI_API_KEY}
+AI_GEMINI_MODEL=gemini-1.5-pro  # Pro для production
+AI_GEMINI_TEMPERATURE=0.2
+AI_GEMINI_MAX_OUTPUT_TOKENS=4096
+
+# Email (Mailtrap Production)
+EMAIL_USE_SANDBOX=false
+EMAIL_PROD_USERNAME=api
+EMAIL_PROD_API_TOKEN=${KEY_VAULT_EMAIL_TOKEN}
+
+# URLs
+APP_FRONTEND_URL=https://taskmind.example.com
+APP_BACKEND_URL=https://api.taskmind.example.com
+
+# CORS
+CORS_ORIGIN_1=https://taskmind.example.com
+CORS_ORIGIN_2=https://www.taskmind.example.com
+
+# Settings
+ASPNETCORE_ENVIRONMENT=Production
+USE_HTTPS_REDIRECTION=true
 ```
 
-3. **Если БД в другом Docker контейнере:**
+---
+
+## 🔄 Обновление и миграции
+
+### Применение миграций при старте
+
+Добавить в docker-compose.yml:
+
+```yaml
+api:
+  # ... существующая конфигурация
+  command: >
+    sh -c "
+      dotnet ef database update --project /app/TaskMind.Infrastructure.dll &&
+      dotnet TaskMind.API.dll
+    "
+```
+
+Или создать entrypoint.sh:
+
 ```bash
-# Добавьте в одну сеть
-docker network connect taskmind-network postgres_container
+#!/bin/sh
+echo "Applying migrations..."
+dotnet ef database update --project /app/TaskMind.Infrastructure.dll
+
+echo "Starting API..."
+exec dotnet TaskMind.API.dll
 ```
 
-### Порт занят
+---
 
-**Симптом:** `port is already allocated`
+## 🐛 Troubleshooting
 
-**Решение:** Измените порт в `.env`:
-```env
-API_PORT=8080
-```
+### Проблема: AI returns 503 ai_unavailable
 
-### Проблемы с миграциями
-
-**Симптом:** `No migrations found`
+**Причина:** Провайдер "gemini" выбран, но ключ пустой или неверный.
 
 **Решение:**
 ```bash
-# Убедитесь, что миграции существуют
-ls src/TaskMind.Infrastructure/Migrations/
+# Проверить переменные
+docker-compose exec api env | grep AI
 
-# Примените миграции заново
-docker-compose exec api dotnet ef database update
+# Должно быть:
+AI__Provider=gemini
+AI__Gemini__ApiKey=AIzaSy...
+
+# Если пусто, исправить .env и перезапустить
+docker-compose restart api
+```
+
+### Проблема: Контейнер не подхватывает изменения .env
+
+**Причина:** Docker Compose кеширует переменные.
+
+**Решение:**
+```bash
+# Пересоздать контейнеры
+docker-compose down
+docker-compose up -d
+```
+
+### Проблема: Permission denied для .env
+
+**Причина:** Неправильные права доступа.
+
+**Решение:**
+```bash
+chmod 600 .env
+```
+
+### Проблема: Gemini rate limit (429)
+
+**Причина:** Превышен лимит Google API.
+
+**Решение:**
+```bash
+# Переключиться на mock
+docker-compose down
+AI_PROVIDER=mock docker-compose up -d
+
+# Или подождать и использовать Gemini Pro
 ```
 
 ---
 
 ## 📊 Мониторинг
 
-### Health Checks
-
-API имеет встроенный health check endpoint:
+### Healthcheck endpoint
 
 ```bash
 # Проверка здоровья API
 curl http://localhost:5062/health
-
-# Ожидаемый ответ
-{"status":"Healthy"}
-
-# Docker health check
-docker inspect --format='{{.State.Health.Status}}' taskmind-api
 ```
 
-### Метрики контейнера
+### Логи в реальном времени
 
 ```bash
-# Использование ресурсов
-docker stats taskmind-api
+# Все логи
+docker-compose logs -f
 
-# Детальная информация
-docker inspect taskmind-api
-```
-
----
-
-## 🏗️ Production Deployment
-
-### Рекомендации
-
-1. **Используйте сильные пароли:**
-```env
-JWT_SECRET_KEY=$(openssl rand -base64 64)
-```
-
-2. **Настройте HTTPS через reverse proxy:**
-```nginx
-server {
-    listen 443 ssl;
-    server_name api.taskmind.com;
-    
-    location / {
-        proxy_pass http://localhost:5062;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-}
-```
-
-3. **Используйте Docker secrets:**
-```yaml
-services:
-  api:
-    secrets:
-      - db_password
-      - jwt_secret
-```
-
-4. **Ограничьте доступ:**
-```yaml
-services:
-  api:
-    ports:
-      - "127.0.0.1:5062:5062"  # Только localhost
-```
-
-5. **Настройте логирование:**
-```yaml
-services:
-  api:
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-```
-
-### Production checklist
-
-- [ ] Изменен `JWT_SECRET_KEY` на случайную строку 64+ символа
-- [ ] Настроен production email (не sandbox)
-- [ ] CORS настроен только для доверенных доменов
-- [ ] HTTPS настроен через reverse proxy
-- [ ] База данных backup настроен
-- [ ] Мониторинг и логирование настроены
-- [ ] Health checks работают
-- [ ] `.env` файл **НЕ** в git репозитории
-
----
-
-## 🚀 Примеры использования
-
-### Локальная разработка
-
-```bash
-# 1. Настройка
-cp .env.docker .env
-nano .env
-
-# 2. Запуск
-docker-compose up -d
-
-# 3. Применить миграции
-docker-compose exec api dotnet ef database update
-
-# 4. Проверка
-curl http://localhost:5062/health
-```
-
-### Production развертывание
-
-```bash
-# 1. Клонировать репозиторий
-git clone https://github.com/your-repo/taskmind-api.git
-cd taskmind-api
-
-# 2. Настроить .env для production
-cp .env.docker .env
-nano .env  # Установить production настройки
-
-# 3. Запустить
-docker-compose up -d
-
-# 4. Применить миграции
-docker-compose exec api dotnet ef database update
-
-# 5. Проверить
+# Только API
 docker-compose logs -f api
-curl http://localhost:5062/health
+
+# AI-related логи
+docker-compose logs -f api | grep -i "ai\|gemini\|mock"
 ```
 
-### Обновление версии
+### Метрики AI-использования
 
 ```bash
-# 1. Остановить контейнер
-docker-compose down
+# Количество AI-запросов в логах
+docker-compose logs api | grep "Planner assistant completed" | wc -l
 
-# 2. Обновить код
-git pull origin main
-
-# 3. Пересобрать
-docker-compose build --no-cache
-
-# 4. Запустить
-docker-compose up -d
-
-# 5. Применить новые миграции (если есть)
-docker-compose exec api dotnet ef database update
+# Последние AI-запросы
+docker-compose logs api --tail=100 | grep "Planner assistant"
 ```
+
+---
+
+## 🚀 Production Deployment
+
+### Docker Swarm
+
+```bash
+# Инициализация swarm
+docker swarm init
+
+# Создать секреты
+echo "your-gemini-key" | docker secret create gemini_api_key -
+echo "your-jwt-secret" | docker secret create jwt_secret_key -
+
+# Деплой
+docker stack deploy -c docker-compose.prod.yml taskmind
+```
+
+### Kubernetes
+
+См. `docs/AI_CONFIGURATION.md` раздел "Kubernetes".
 
 ---
 
 ## 📚 Дополнительные ресурсы
 
-- [Документация PostgreSQL](https://www.postgresql.org/docs/)
-- [Docker Documentation](https://docs.docker.com/)
-- [.NET Docker Images](https://hub.docker.com/_/microsoft-dotnet-aspnet/)
-- [EF Core Migrations](https://learn.microsoft.com/ef/core/managing-schemas/migrations/)
+- **AI Configuration:** `docs/AI_CONFIGURATION.md`
+- **API Examples:** `docs/PLANNER_API_EXAMPLES.md`
+- **Testing Guide:** `docs/PLANNER_TESTING_GUIDE.md`
+- **Main README:** `README.md`
 
 ---
 
-## 🆘 Поддержка
-
-При возникновении проблем:
-
-1. Проверьте логи: `docker-compose logs api`
-2. Проверьте health check: `curl http://localhost:5062/health`
-3. Проверьте подключение к БД
-4. Проверьте документацию: `/docs`
-5. Создайте issue в репозитории
-
----
-
-**Версия**: 1.0.0  
-**Последнее обновление**: 2026-10-15
+**Версия:** 1.0  
+**Дата:** 2026-11-28  
+**Статус:** ✅ Complete
