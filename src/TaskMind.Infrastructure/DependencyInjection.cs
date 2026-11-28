@@ -2,6 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TaskMind.Application.Common.Interfaces;
+using TaskMind.Application.Features.Planner.Abstractions;
+using TaskMind.Application.Features.Planner.Assistant;
+using TaskMind.Application.Features.Planner.Models;
+using TaskMind.Application.Features.Planner.Services;
+using TaskMind.Infrastructure.AI;
 using TaskMind.Infrastructure.Configuration;
 using TaskMind.Infrastructure.Persistence;
 using TaskMind.Infrastructure.Repositories;
@@ -39,12 +44,44 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IEmailVerificationTokenRepository, EmailVerificationTokenRepository>();
         services.AddScoped<IAppearanceSettingsRepository, AppearanceSettingsRepository>();
+        services.AddScoped<IPlannerRepository, PlannerRepository>();
 
         // Services
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtService, JwtService>();
         services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IRequestContext, RequestContext>();
+
+        // Planner
+        services.AddSingleton(PlannerRules.Default);
+        services.AddSingleton<DayPlanner>();
+        services.AddScoped<IPlannerSnapshotProvider, PlannerSnapshotProvider>();
+        services.AddSingleton<PlanValidator>();
+        services.AddSingleton<IPlannerAiRequestCoalescer, PlannerAiRequestCoalescer>();
+        services.AddScoped<PlannerAssistant>();
+        services.AddSingleton<PlannerRateLimiter>();
+        services.AddSingleton(TimeProvider.System);
+
+        // AI
+        var aiProvider = configuration["AI:Provider"]?.ToLowerInvariant() ?? "mock";
+        if (aiProvider == "gemini")
+        {
+            services.Configure<GeminiSettings>(options =>
+            {
+                options.ApiKey = configuration["AI:Gemini:ApiKey"];
+                options.Model = configuration["AI:Gemini:Model"];
+                options.Temperature = double.TryParse(configuration["AI:Gemini:Temperature"], out var temp) ? temp : 0.3;
+                options.MaxOutputTokens = int.TryParse(configuration["AI:Gemini:MaxOutputTokens"], out var max) ? max : 2048;
+                options.TimeoutSeconds = int.TryParse(configuration["AI:Gemini:TimeoutSeconds"], out var timeout) ? timeout : 30;
+            });
+            services.AddHttpClient<IAiClient, GeminiAiClient>();
+        }
+        else
+        {
+            services.AddSingleton<IAiClient, MockAiClient>();
+        }
 
         return services;
     }
 }
+
