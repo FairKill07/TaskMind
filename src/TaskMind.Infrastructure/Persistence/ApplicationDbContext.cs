@@ -10,6 +10,8 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<AssistantTurn> AssistantTurns => Set<AssistantTurn>();
+    public DbSet<AssistantAction> AssistantActions => Set<AssistantAction>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
@@ -25,6 +27,10 @@ public class ApplicationDbContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.Entity<AssistantTurn>().HasOne<User>().WithMany().HasForeignKey(t => t.UserId);
+        modelBuilder.Entity<AssistantTurn>().HasIndex(t => new { t.UserId, t.ClientMessageId }).IsUnique();
+        modelBuilder.Entity<AssistantTurn>().HasIndex(t => new { t.UserId, t.Id });
+        modelBuilder.Entity<AssistantAction>().HasOne(a => a.Turn).WithMany(t => t.Actions).HasForeignKey(a => a.TurnId);
     }
 
     public override int SaveChanges()
