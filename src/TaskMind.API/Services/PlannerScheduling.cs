@@ -20,16 +20,19 @@ public class PlannerScheduling(ApplicationDbContext db, ICurrentUserService user
     public record Intent(string Kind, string? TaskTitle, DateOnly? TargetDate, int? Start, Meeting? Meeting, string? Message);
     public record Slot(Guid TaskId, string Title, DateTime Version, DateOnly Date, int Start, int End);
     public record Proposal(string TimeZone, Slot? Slot, Meeting? Meeting);
-    public record Batch(DateOnly Source, DateOnly? Target, List<Slot> Slots);
-    public record BatchPreview(Batch? Batch, string Text);
+    public record Batch(DateOnly Source, DateOnly? Target, List<Slot> Slots, string? Mode=null);
+    public record Blocked(string Title,int Minutes);
+    public record CapacityConflict(DateOnly Source,DateOnly Target,int Fit,int Total,int LargestFreeMinutes,List<Blocked> Blocked);
+    public record BatchPreview(Batch? Batch, string Text, CapacityConflict? Conflict=null, Batch? Partial=null);
+    public record Receipt(DateOnly Source,int Moved,int RemainingTasks,string[] Events);
 
     // Reserve the destination's existing schedule first. Compute all remaining moves
     // together so a slot can never be offered to two tasks in the same preview.
-    public async Task<BatchPreview> PlanBatch(DateOnly source, DateOnly? target, string zoneId, bool ru, CancellationToken ct) {
+    public async Task<BatchPreview> PlanBatch(DateOnly source, DateOnly? target, string zoneId, bool ru, CancellationToken ct,string? mode=null) {
         var now = DateTimeOffset.UtcNow;
         if (!TimeZoneResolver.TryResolve(zoneId,out var zone,out _)) throw new Failure(400);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now,zone).DateTime);
-        if (source >= DateOnly.MaxValue.AddDays(-31) || target == source || target < today)
+        if (source >= DateOnly.MaxValue.AddDays(-31) || target >= DateOnly.MaxValue.AddDays(-31) || target == source || target < today)
             return new(null, ru ? "Выбери другой день назначения, не в прошлом." : "Choose a different destination date, today or later.");
         var original = await snapshots.BuildAsync(user.UserId,source,zoneId,ct);
         if (original.IsFailure) throw new Failure(400);
@@ -39,15 +42,18 @@ public class PlannerScheduling(ApplicationDbContext db, ICurrentUserService user
         var versions = await db.Tasks.Where(t=>t.UserId==user.UserId && ids.Contains(t.Id)).ToDictionaryAsync(t=>t.Id,t=>t.UpdatedAt,ct);
         var slots = new List<Slot>();
         var first = target ?? (source < today ? today : source.AddDays(1));
-        for (var offset=0; offset<(target.HasValue?1:30) && remaining.Count>0; offset++) {
+        var longest=0;
+        for (var offset=0; offset<(target.HasValue && mode!="spread"?1:30) && remaining.Count>0; offset++) {
             var date=first.AddDays(offset);
+            if(date==source) continue;
             var dest=await snapshots.BuildAsync(user.UserId,date,zoneId,ct);
             if(dest.IsFailure) throw new Failure(400);
             var occupied=planner.Compute(dest.Value,now).Blocks.Where(b=>b.Kind!=PlanBlockKind.Event)
                 .Select(b=>new PlannerEvent(b.SourceId??Guid.NewGuid(),b.Title,date,false,b.StartMinute,b.EndMinute,"#8267EC"));
             var work=dest.Value with { Tasks=remaining, Events=dest.Value.Events.Concat(occupied).ToList() };
-            var order=remaining.OrderByDescending(t=>t.EstimatedTimeMinutes??work.Rules.DefaultEstimateMinutes).ThenBy(t=>t.Id).Select(t=>t.Id).ToList();
+            var order=remaining.OrderByDescending(t=>t.Priority).ThenByDescending(t=>t.EstimatedTimeMinutes??work.Rules.DefaultEstimateMinutes).ThenBy(t=>t.Id).Select(t=>t.Id).ToList();
             var result=planner.Compute(work,now,PlannerPreferences.Empty with {OrderedTaskIds=order});
+            longest=result.FreeWindows.Select(w=>w.EndMinute-w.StartMinute).DefaultIfEmpty(0).Max();
             foreach(var b in result.Blocks.Where(b=>b.Kind==PlanBlockKind.Task)) {
                 var id=b.SourceId!.Value;
                 slots.Add(new(id,b.Title,versions[id],date,b.StartMinute,b.EndMinute));
@@ -56,23 +62,35 @@ public class PlannerScheduling(ApplicationDbContext db, ICurrentUserService user
             remaining.RemoveAll(t=>placed.Contains(t.Id));
         }
         if (remaining.Count>0) {
+            if(target is {} fixedDate && mode!="spread") {
+                var blocked=remaining.Select(t=>new Blocked(t.Title,t.EstimatedTimeMinutes??original.Value.Rules.DefaultEstimateMinutes)).ToList();
+                var conflict=new CapacityConflict(source,fixedDate,slots.Count,ids.Length,longest,blocked);
+                var partial=slots.Count>0?new Batch(source,target,slots,"partial"):null;
+                return new(mode=="partial"?partial:null,ru
+                    ? $"На {target:yyyy-MM-dd} помещается {slots.Count} из {ids.Length} задач. Для «{blocked[0].Title}» нужно {blocked[0].Minutes} мин подряд, самое большое оставшееся окно — {longest} мин."
+                    : $"{slots.Count} of {ids.Length} tasks fit on {target:yyyy-MM-dd}. “{blocked[0].Title}” needs {blocked[0].Minutes} continuous minutes; the largest remaining window is {longest} minutes.",conflict,partial);
+            }
             var t=remaining[0]; var duration=t.EstimatedTimeMinutes??original.Value.Rules.DefaultEstimateMinutes;
             var period=target?.ToString("yyyy-MM-dd")??(ru?"ближайшие 30 дней":"the next 30 days");
             return new(null, ru ? $"Перенос не выполнен: для «{t.Title}» ({duration} мин) нет непрерывного окна на {period}. Выбери другие даты или раздели задачу."
                 : $"Nothing was moved. No continuous {duration}-minute window for “{t.Title}” on {period}. Choose other dates or split the task.");
         }
-        return new(new(source,target,slots),ru ? $"Все задачи за {source:yyyy-MM-dd} можно перенести одним подтверждением. Встречи и дедлайны останутся на месте."
+        return new(new(source,target,slots,mode),ru ? $"Все задачи за {source:yyyy-MM-dd} можно перенести одним подтверждением. Встречи и дедлайны останутся на месте."
             : $"Move all tasks from {source:yyyy-MM-dd} in one step. Meetings and deadlines stay unchanged.");
     }
 
     // Called within the chat action's serializable transaction. Revalidate the
     // entire preview, including newly added source tasks and destination bookings.
-    public async Task ApplyBatch(Batch batch,string zoneId,CancellationToken ct) {
-        var fresh=await PlanBatch(batch.Source,batch.Target,zoneId,false,ct);
+    public async Task<Receipt> ApplyBatch(Batch batch,string zoneId,CancellationToken ct) {
+        var fresh=await PlanBatch(batch.Source,batch.Target,zoneId,false,ct,batch.Mode);
         if(fresh.Batch==null || !fresh.Batch.Slots.SequenceEqual(batch.Slots)) throw new Failure(409);
         var ids=batch.Slots.Select(s=>s.TaskId).ToArray();
         var rows=await db.Tasks.Where(t=>t.UserId==user.UserId && ids.Contains(t.Id)).ToDictionaryAsync(t=>t.Id,ct);
         foreach(var s in batch.Slots) rows[s.TaskId].Schedule(s.Date,Clock(s.Start));
+        await db.SaveChangesAsync(ct);
+        var after=await snapshots.BuildAsync(user.UserId,batch.Source,zoneId,ct);
+        if(after.IsFailure) throw new Failure(409);
+        return new(batch.Source,rows.Count,after.Value.Tasks.Count,after.Value.Events.Select(e=>e.Title).ToArray());
     }
     private record Window(int Start, int End);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

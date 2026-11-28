@@ -32,9 +32,7 @@ public class UpdateTaskCommandHandler : IRequestHandler<UpdateTaskCommand, Resul
     {
         var userId = _currentUserService.UserId;
         if (userId == Guid.Empty)
-        {
-            return Result.Failure<TaskResponse>(Error.Unauthorized("User not authenticated"));
-        }
+{ return Result.Failure<TaskResponse>(Error.Unauthorized("User not authenticated"));}
 
         var task = await _taskRepository.GetByIdWithDetailsAsync(request.TaskId);
         if (task == null)
@@ -48,6 +46,8 @@ public class UpdateTaskCommandHandler : IRequestHandler<UpdateTaskCommand, Resul
         }
 
         var req = request.Request;
+        if (!TaskTitlePolicy.IsNeutral(req.Title))
+            return Result.Failure<TaskResponse>(Error.Validation(TaskTitlePolicy.Message));
 
         // Validate category exists if provided
         if (req.CategoryId.HasValue)
