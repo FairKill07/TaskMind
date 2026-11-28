@@ -77,7 +77,7 @@ environment:
   # AI Configuration
   AI__Provider: ${AI_PROVIDER:-mock}
   AI__Gemini__ApiKey: ${AI_GEMINI_API_KEY:-}
-  AI__Gemini__Model: ${AI_GEMINI_MODEL:-gemini-1.5-flash}
+  AI__Gemini__Model: ${AI_GEMINI_MODEL:-gemini-4-hydrogen}
   AI__Gemini__Temperature: ${AI_GEMINI_TEMPERATURE:-0.3}
   AI__Gemini__MaxOutputTokens: ${AI_GEMINI_MAX_OUTPUT_TOKENS:-2048}
   AI__Gemini__TimeoutSeconds: ${AI_GEMINI_TIMEOUT_SECONDS:-30}
@@ -91,7 +91,7 @@ AI_PROVIDER=mock
 
 # Gemini API Configuration (только если AI_PROVIDER=gemini)
 AI_GEMINI_API_KEY=AIzaSy...  # Ваш ключ от Google
-AI_GEMINI_MODEL=gemini-1.5-flash
+AI_GEMINI_MODEL=gemini-4-hydrogen
 AI_GEMINI_TEMPERATURE=0.3
 AI_GEMINI_MAX_OUTPUT_TOKENS=2048
 AI_GEMINI_TIMEOUT_SECONDS=30
@@ -146,7 +146,7 @@ info: TaskMind.Infrastructure.AI.MockAiClient[0]
 info: TaskMind.Infrastructure.DependencyInjection[0]
       AI Provider: gemini
 info: TaskMind.Infrastructure.AI.GeminiAiClient[0]
-      Gemini AI client initialized with model: gemini-1.5-flash
+      Gemini AI client initialized with model: gemini-4-hydrogen
 ```
 
 ### 2. Проверить через API
@@ -305,7 +305,7 @@ JWT_SECRET_KEY=staging-secret-key-must-be-at-least-32-characters-long
 # AI - Gemini provider
 AI_PROVIDER=gemini
 AI_GEMINI_API_KEY=AIzaSyBbkV...  # Staging API key
-AI_GEMINI_MODEL=gemini-1.5-flash
+AI_GEMINI_MODEL=gemini-4-hydrogen
 AI_GEMINI_TEMPERATURE=0.3
 
 # Email

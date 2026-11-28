@@ -98,7 +98,7 @@ GEMINI_API_KEY=your-api-key-here
     "Provider": "gemini",
     "Gemini": {
       "ApiKey": "YOUR_GEMINI_API_KEY_HERE",
-      "Model": "gemini-1.5-flash",
+      "Model": "gemini-4-hydrogen",
       "Temperature": 0.3,
       "MaxOutputTokens": 2048,
       "TimeoutSeconds": 30
@@ -156,7 +156,7 @@ dotnet run
 
 # В логах должно быть:
 # "AI Provider: gemini"
-# "AI Model: gemini-1.5-flash"
+# "AI Model: gemini-4-hydrogen"
 ```
 
 ### Проверка 3: Тестовый запрос
@@ -220,23 +220,44 @@ dotnet user-secrets set "AI:Provider" "gemini"
 | Параметр | Описание | По умолчанию | Диапазон |
 |----------|----------|--------------|----------|
 | `ApiKey` | API-ключ от Google | (обязательно) | — |
-| `Model` | Модель Gemini | `gemini-1.5-flash` | см. ниже |
+| `Model` | Модель Gemini | `gemini-4-hydrogen` | см. ниже |
 | `Temperature` | Креативность ответов | `0.3` | 0.0 - 2.0 |
 | `MaxOutputTokens` | Макс. длина ответа | `2048` | 1 - 8192 |
 | `TimeoutSeconds` | Таймаут запроса | `30` | 5 - 120 |
 
-### Доступные модели
+### Доступные модели (ноябрь 2026)
+
+⚠️ **ВАЖНО:** Модели Gemini 1.5 были отключены 29 сентября 2025 года!
 
 ```bash
-# Быстрая и дешевая (рекомендуется)
-dotnet user-secrets set "AI:Gemini:Model" "gemini-1.5-flash"
+# Gemini 4 Hydrogen (рекомендуется для TaskMind Planner)
+# Быстрая, доступна на free tier, отлично подходит для планировщика
+dotnet user-secrets set "AI:Gemini:Model" "gemini-4-hydrogen"
 
-# Более качественная, но медленнее
-dotnet user-secrets set "AI:Gemini:Model" "gemini-1.5-pro"
+# Gemini 3.8 Flash (стабильная, проверенная)
+dotnet user-secrets set "AI:Gemini:Model" "gemini-3.8-flash"
 
-# Экспериментальная
-dotnet user-secrets set "AI:Gemini:Model" "gemini-1.5-flash-002"
+# Gemini 4 Carbon (для сложных задач)
+# Больше возможностей, выше стоимость
+dotnet user-secrets set "AI:Gemini:Model" "gemini-4-carbon"
+
+# Gemini 4 Argon (для продвинутого кодинга)
+dotnet user-secrets set "AI:Gemini:Model" "gemini-4-argon"
+
+# Gemini 3.5 Flash-Lite (быстрая, легкая)
+dotnet user-secrets set "AI:Gemini:Model" "gemini-3.5-flash-lite"
 ```
+
+**Статус моделей на 28 ноября 2026:**
+- ❌ `gemini-1.5-flash` — shut down (29 сентября 2025)
+- ❌ `gemini-1.5-pro` — shut down (29 сентября 2025)
+- ⚠️ `gemini-2.5-pro` — deprecated, с 1 декабря → `gemini-3.8-flash`
+- ⚠️ `gemini-2.5-flash` — deprecated, с 1 декабря → `gemini-3.5-flash-lite`
+- ✅ `gemini-4-hydrogen` — GA (12 ноября 2026)
+- ✅ `gemini-4-carbon` — GA (10 ноября 2026)
+- ✅ `gemini-4-argon` — GA (13 октября 2026)
+- ✅ `gemini-3.8-flash` — активна
+- ✅ `gemini-3.5-flash-lite` — активна
 
 ### Temperature
 

@@ -407,7 +407,7 @@ Mock-провайдер:
     "Provider": "gemini",
     "Gemini": {
       "ApiKey": "your-gemini-api-key",
-      "Model": "gemini-1.5-flash",
+      "Model": "gemini-4-hydrogen",
       "Temperature": 0.3,
       "MaxOutputTokens": 2048,
       "TimeoutSeconds": 30

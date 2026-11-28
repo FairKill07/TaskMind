@@ -47,7 +47,7 @@ API будет доступен по адресу: **http://localhost:5062**
     "Provider": "gemini",
     "Gemini": {
       "ApiKey": "your-gemini-api-key-from-google-ai-studio",
-      "Model": "gemini-1.5-flash",
+      "Model": "gemini-4-hydrogen",
       "Temperature": 0.3,
       "MaxOutputTokens": 2048,
       "TimeoutSeconds": 30
