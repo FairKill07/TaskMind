@@ -13,6 +13,8 @@ public class TaskResponse
     public string? CategoryName { get; set; }
     public string? CategoryColor { get; set; }
     public DateTime? DueAt { get; set; }
+    public DateOnly? PlannedDate { get; set; }
+    public TimeOnly? PlannedStart { get; set; }
     public int? EstimatedTimeMinutes { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

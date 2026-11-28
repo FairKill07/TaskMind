@@ -92,6 +92,8 @@ public class GetTasksQueryHandler : IRequestHandler<GetTasksQuery, Result<List<T
                 CategoryName = categoryName,
                 CategoryColor = categoryColor,
                 DueAt = task.DueAt,
+                PlannedDate = task.PlannedDate,
+                PlannedStart = task.PlannedStart,
                 EstimatedTimeMinutes = task.EstimatedTimeMinutes,
                 CreatedAt = task.CreatedAt,
                 UpdatedAt = task.UpdatedAt,

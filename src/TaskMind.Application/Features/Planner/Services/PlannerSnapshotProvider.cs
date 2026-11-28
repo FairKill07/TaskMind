@@ -42,7 +42,7 @@ public sealed class PlannerSnapshotProvider : IPlannerSnapshotProvider
         }
 
         var activeTasks = await _repository.GetActiveTasksAsync(userId, cancellationToken);
-        var taskRecords = activeTasks.Where(t => NormalizeUtc(t.DueAt) is DateTime due &&
+        var taskRecords = activeTasks.Where(t => t.PlannedDate is {} planned ? planned == date : NormalizeUtc(t.DueAt) is DateTime due &&
             DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(due, timeZone)) == date).ToList();
         var eventRecords = await _repository.GetEventsAsync(userId, date, cancellationToken);
 
@@ -64,7 +64,7 @@ public sealed class PlannerSnapshotProvider : IPlannerSnapshotProvider
                 t.Priority,
                 NormalizeUtc(t.DueAt),
                 t.EstimatedTimeMinutes,
-                t.CategoryId))
+                t.CategoryId, ToMinute(t.PlannedStart)))
             .ToList();
 
         var events = eventRecords

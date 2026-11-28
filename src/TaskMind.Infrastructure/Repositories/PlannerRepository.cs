@@ -47,7 +47,7 @@ public sealed class PlannerRepository : IPlannerRepository
                 t.Priority,
                 t.DueAt,
                 t.EstimatedTimeMinutes,
-                t.CategoryId))
+                t.CategoryId, t.PlannedDate, t.PlannedStart))
             .ToListAsync(cancellationToken);
 
         return tasks;
