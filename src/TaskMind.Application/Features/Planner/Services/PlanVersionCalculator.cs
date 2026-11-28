@@ -33,6 +33,7 @@ public static class PlanVersionCalculator
             builder.Append("T:").Append(task.Id).Append('|')
                 .Append((int)task.Status).Append('|')
                 .Append((int)task.Priority).Append('|')
+                .Append(task.FixedStart).Append('|')
                 .Append(task.DueAtUtc.HasValue
                     ? EnsureUtc(task.DueAtUtc.Value).Ticks.ToString(CultureInfo.InvariantCulture)
                     : "-").Append('|')

@@ -347,6 +347,12 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("estimated_time_minutes");
 
+                    b.Property<DateOnly?>("PlannedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("PlannedStart")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("text")

@@ -21,7 +21,7 @@ public sealed record PlannerTaskRecord(
     Priority Priority,
     DateTime? DueAt,
     int? EstimatedTimeMinutes,
-    Guid? CategoryId);
+    Guid? CategoryId, DateOnly? PlannedDate = null, TimeOnly? PlannedStart = null);
 
 /// <summary>
 /// Minimal event projection required by the planner.
@@ -53,7 +53,7 @@ public sealed record PlannerTask(
     Priority Priority,
     DateTime? DueAtUtc,
     int? EstimatedTimeMinutes,
-    Guid? CategoryId);
+    Guid? CategoryId, int? FixedStart = null);
 
 /// <summary>
 /// Event data used by the pure planner service. Times are minutes from local midnight.

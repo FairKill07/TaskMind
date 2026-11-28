@@ -131,6 +131,8 @@ public class UpdateTaskCommandHandler : IRequestHandler<UpdateTaskCommand, Resul
             CategoryName = categoryName,
             CategoryColor = categoryColor,
             DueAt = task.DueAt,
+            PlannedDate = task.PlannedDate,
+            PlannedStart = task.PlannedStart,
             EstimatedTimeMinutes = task.EstimatedTimeMinutes,
             CreatedAt = task.CreatedAt,
             UpdatedAt = task.UpdatedAt,

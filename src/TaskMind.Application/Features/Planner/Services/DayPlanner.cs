@@ -97,7 +97,16 @@ public sealed class DayPlanner
                 eventConflicts[timed.Event.Id]));
         }
 
-        var orderedTasks = OrderTasks(snapshot.Tasks, snapshot.Date, timeZone, preferences);
+        foreach (var task in snapshot.Tasks.Where(t => t.FixedStart.HasValue))
+        {
+            var start = task.FixedStart!.Value;
+            var end = start + (task.EstimatedTimeMinutes ?? rules.DefaultEstimateMinutes);
+            busy.Add(new MinuteInterval(start, end));
+            blocks.Add(new PlanBlock(PlanBlockKind.Task, task.Id, start, end, task.Title, task.Priority,
+                task.CategoryId is Guid id ? snapshot.Categories.GetValueOrDefault(id) : null,
+                task.EstimatedTimeMinutes is null, null, null));
+        }
+        var orderedTasks = OrderTasks(snapshot.Tasks.Where(t => t.FixedStart is null).ToList(), snapshot.Date, timeZone, preferences);
 
         var free = window is null
             ? new List<MinuteInterval>()
