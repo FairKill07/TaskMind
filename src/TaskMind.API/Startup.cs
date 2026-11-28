@@ -40,6 +40,7 @@ public class Startup
 
         // HTTP Context
         services.AddHttpContextAccessor();
+        services.AddScoped<TaskMind.API.Services.PlannerScheduling>();
 
         // Current User Service
         services.AddScoped<ICurrentUserService, CurrentUserService>();
