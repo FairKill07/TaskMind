@@ -12,6 +12,7 @@ using TaskMind.Application.Features.Events.Commands.CreateEvent;
 using TaskMind.Application.Features.Planner.Abstractions;
 using TaskMind.Application.Features.Planner.Services;
 using TaskMind.Application.Features.Tasks.Commands.CreateTask;
+using TaskMind.Application.Features.Tasks.Commands.AddSubtask;
 using TaskMind.Domain.Enums;
 using TaskMind.Infrastructure.Persistence;
 using TaskMind.Infrastructure.Services;
@@ -26,12 +27,13 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
 {
     public record Send(Guid ClientMessageId, string Text, DateOnly? Date, string TimeZone, long? ReplyTo=null, Guid? ThreadId=null);
     public record Selection(Guid[] ActionIds,string? Option=null);
+    private record SubtaskDraft(string Title);
     private record Draft(string Kind, string? Title, DateOnly? Date, int? Minutes, string? Priority,
-        int? Start, int? End, bool AllDay, Schedule.Intent? Move, DateOnly? SourceDate = null);
+        int? Start, int? End, bool AllDay, Schedule.Intent? Move, DateOnly? SourceDate = null, SubtaskDraft[]? Subtasks = null);
     private record Answer(string Text, Draft[]? Actions);
     private record Card(string Title, DateOnly? Date, int? Minutes = null, string? Priority = null,
         int? Start = null, int? End = null, bool AllDay = false, Schedule.Proposal? Schedule = null, string? From = null, Schedule.Batch? Batch = null,
-        Schedule.CapacityConflict? Conflict=null,List<Schedule.Batch>? Options=null,Schedule.Receipt? Receipt=null,bool Estimated=false,string? SourceKey=null);
+        Schedule.CapacityConflict? Conflict=null,List<Schedule.Batch>? Options=null,Schedule.Receipt? Receipt=null,bool Estimated=false,string? SourceKey=null, SubtaskDraft[]? Subtasks = null);
     private record Assessment(string Title,string Priority,int? Minutes,string? Question);
     public record TaskPreview(string Title,string? Description,int? Minutes);
     private record RefinedDraft(string Title,int? Minutes,string? Assumption);
@@ -146,7 +148,7 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
         const string prompt = """
             You are TaskMind's planning chat. Reply in the user's language. Never claim that records were created or changed: actions need confirmation.
             Return JSON {"text":"short response or clarification","actions":[]}. Actions may be:
-            {"kind":"task","title":"...","date":"YYYY-MM-DD" or null,"minutes":number or null,"priority":"High|Medium|Low"}
+            {"kind":"task","title":"...","date":"YYYY-MM-DD" or null,"minutes":number or null,"priority":"High|Medium|Low","subtasks":[{"title":"..."},{"title":"..."}]}
             {"kind":"event","title":"...","date":"YYYY-MM-DD","start":minutes after midnight,"end":minutes after midnight,"allDay":false}
             {"kind":"move","move":{"kind":"schedule","taskTitle":"exact existing title","targetDate":"YYYY-MM-DD","start":minute or null,"meeting":null}}
             For "free up today", "полностью освободи сегодняшний день", or "move all tasks from a day", return exactly ONE
@@ -226,7 +228,8 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
                 if (draft.Kind == "task" && assessed.TryGetValue(index,out var a)) {
                     if(!string.IsNullOrWhiteSpace(a.Question)) { questions.Add($"{a.Title}: {a.Question}"); continue; }
                     var key=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(draft.Title.Trim().ToLowerInvariant())));
-                    card=new(a.Title.Trim(),sharedDate??draft.Date,draft.Minutes??a.Minutes,a.Priority,Estimated:draft.Minutes==null,SourceKey:key);
+                    var subtasks = draft.Subtasks?.Select(s => new SubtaskDraft(s.Title)).ToArray();
+                    card=new(a.Title.Trim(),sharedDate??draft.Date,draft.Minutes??a.Minutes,a.Priority,Estimated:draft.Minutes==null,SourceKey:key, Subtasks:subtasks);
                 }
                 else if (draft.Kind == "event" && draft.Date.HasValue && (draft.AllDay ||
                     draft.Start is >=0 and <1440 && draft.End is >0 and <1440 && draft.End > draft.Start))
@@ -319,6 +322,17 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
             Priority=Enum.TryParse<Priority>(c.Priority,out var priority)?priority:Priority.Medium}),ct);
         if(task.IsFailure) return false;
         a.TaskId=task.Value.Id;
+
+        // Create subtasks if any
+        if (c.Subtasks != null) {
+            foreach (var subtask in c.Subtasks) {
+                if (!string.IsNullOrWhiteSpace(subtask.Title)) {
+                    var subResult = await mediator.Send(new AddSubtaskCommand(task.Value.Id, new() { Title = subtask.Title.Trim() }), ct);
+                    if (subResult.IsFailure) return false;
+                }
+            }
+        }
+
         return true;
     }
 
