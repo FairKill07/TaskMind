@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-11-28
+
+### Added
+
+- **Планировщик дня** — `GET /api/v1/planner/day` строит расписание с учётом рабочих часов, встреч, приоритетов, дедлайнов и перерывов.
+- **AI-ассистент планировщика** — `POST /api/v1/planner/assistant` с режимами `analyze` и `suggest`.
+- **Предпросмотр и применение расписания** — `/api/v1/planner/scheduling/preview` и `/apply`.
+- **Диалоги ассистента** — threads, messages, apply/dismiss для карточек действий.
+- **Провайдеры AI** — Google Gemini и mock-провайдер для локальной разработки.
+- **Валидация AI-ответов** — `PlanValidator`, `PlanDiff` и пересчёт метрик на сервере.
+- **`planVersion`** — детерминированный SHA-256 для отслеживания изменений плана.
+- **Rate limiting** — не более 5 AI-запросов в минуту на пользователя.
+- **Объединение запросов** — одинаковые параллельные AI-запросы выполняются один раз.
+- **ProblemDetails** — коды `plan_stale`, `rate_limited`, `ai_unavailable`, `ai_timeout`.
+- **Аналитика** — summary, completion chart, daily load и разбивка по категориям.
+- **Тесты планировщика** — unit-тесты `DayPlanner` и интеграционные тесты ассистента на SQLite in-memory.
+
+### Changed
+
+- Docker Compose теперь использует единый шаблон `.env.example`.
+- README переработан: добавлены архитектура, конфигурация, таблица эндпоинтов и примеры запросов.
+
+---
+
 ## [1.0.0] - 2026-10-15
 
 ### 🎉 Initial Release - MVP Complete

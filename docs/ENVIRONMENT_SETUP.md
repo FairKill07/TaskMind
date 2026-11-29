@@ -19,7 +19,7 @@ cp .env.example .env
 Отредактируйте `.env` файл, добавив реальные credentials:
 
 ```env
-DB_PASSWORD=your_real_password
+DATABASE_URL=User ID=postgres;Password=your_real_password;Host=localhost;Port=5432;Database=task_mind
 EMAIL_SANDBOX_USERNAME=your_mailtrap_username
 EMAIL_SANDBOX_PASSWORD=your_mailtrap_password
 JWT_SECRET_KEY=generate-a-strong-random-key-min-32-chars

@@ -16,7 +16,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Элементы решения", "Элементы решения", "{42CA6E0A-AE8F-457F-B5AA-C73AAA5DC2C1}"
 	ProjectSection(SolutionItems) = preProject
 		.dockerignore = .dockerignore
-		.env.docker = .env.docker
+		.env.example = .env.example
 		docker-compose.yml = docker-compose.yml
 		Dockerfile = Dockerfile
 	EndProjectSection
