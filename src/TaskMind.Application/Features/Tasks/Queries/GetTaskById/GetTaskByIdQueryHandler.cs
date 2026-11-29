@@ -66,6 +66,8 @@ public class GetTaskByIdQueryHandler : IRequestHandler<GetTaskByIdQuery, Result<
             CategoryName = categoryName,
             CategoryColor = categoryColor,
             DueAt = task.DueAt,
+            PlannedDate = task.PlannedDate,
+            PlannedStart = task.PlannedStart,
             EstimatedTimeMinutes = task.EstimatedTimeMinutes,
             CreatedAt = task.CreatedAt,
             UpdatedAt = task.UpdatedAt,

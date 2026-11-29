@@ -347,6 +347,12 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("estimated_time_minutes");
 
+                    b.Property<DateOnly?>("PlannedDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("PlannedStart")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("text")
@@ -421,6 +427,107 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("TurnId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TurnId");
+
+                    b.ToTable("AssistantActions");
+                });
+
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantThread", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AssistantThreads");
+                });
+
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantTurn", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ClientMessageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("PlanDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reply")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThreadId", "ClientMessageId")
+                        .IsUnique();
+
+                    b.HasIndex("ThreadId", "Id");
+
+                    b.HasIndex("UserId", "Id");
+
+                    b.ToTable("AssistantTurns");
                 });
 
             modelBuilder.Entity("task_tags", b =>
@@ -654,6 +761,41 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantAction", b =>
+                {
+                    b.HasOne("TaskMind.Infrastructure.Persistence.AssistantTurn", "Turn")
+                        .WithMany("Actions")
+                        .HasForeignKey("TurnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Turn");
+                });
+
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantThread", b =>
+                {
+                    b.HasOne("TaskMind.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantTurn", b =>
+                {
+                    b.HasOne("TaskMind.Infrastructure.Persistence.AssistantThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TaskMind.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("task_tags", b =>
                 {
                     b.HasOne("TaskMind.Domain.Entities.Tag", null)
@@ -672,6 +814,11 @@ namespace TaskMind.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("TaskMind.Domain.Entities.Task", b =>
                 {
                     b.Navigation("Subtasks");
+                });
+
+            modelBuilder.Entity("TaskMind.Infrastructure.Persistence.AssistantTurn", b =>
+                {
+                    b.Navigation("Actions");
                 });
 #pragma warning restore 612, 618
         }

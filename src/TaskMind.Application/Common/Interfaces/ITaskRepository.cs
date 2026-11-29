@@ -22,4 +22,18 @@ public interface ITaskRepository
         DateTime startDate, 
         DateTime endDate, 
         CancellationToken cancellationToken = default);
+    System.Threading.Tasks.Task<List<Domain.Entities.Task>> GetTasksCreatedInRangeAsync(
+        Guid userId,
+        DateTime startUtc,
+        DateTime endUtc,
+        CancellationToken cancellationToken = default);
+    System.Threading.Tasks.Task<List<Domain.Entities.Task>> GetTasksCompletedInRangeAsync(
+        Guid userId,
+        DateTime startUtc,
+        DateTime endUtc,
+        CancellationToken cancellationToken = default);
+    System.Threading.Tasks.Task<int> CountOverdueTasksAsync(
+        Guid userId,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default);
 }

@@ -37,6 +37,8 @@ public class CreateTaskCommandHandler : IRequestHandler<CreateTaskCommand, Resul
         }
 
         var req = request.Request;
+        if (!TaskTitlePolicy.IsNeutral(req.Title))
+            return Result.Failure<TaskResponse>(Error.Validation(TaskTitlePolicy.Message));
 
         // Validate category exists if provided
         if (req.CategoryId.HasValue)

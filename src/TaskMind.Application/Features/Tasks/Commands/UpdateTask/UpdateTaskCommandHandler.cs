@@ -46,6 +46,8 @@ public class UpdateTaskCommandHandler : IRequestHandler<UpdateTaskCommand, Resul
         }
 
         var req = request.Request;
+        if (!TaskTitlePolicy.IsNeutral(req.Title))
+            return Result.Failure<TaskResponse>(Error.Validation(TaskTitlePolicy.Message));
 
         // Validate category exists if provided
         if (req.CategoryId.HasValue)
@@ -129,6 +131,8 @@ public class UpdateTaskCommandHandler : IRequestHandler<UpdateTaskCommand, Resul
             CategoryName = categoryName,
             CategoryColor = categoryColor,
             DueAt = task.DueAt,
+            PlannedDate = task.PlannedDate,
+            PlannedStart = task.PlannedStart,
             EstimatedTimeMinutes = task.EstimatedTimeMinutes,
             CreatedAt = task.CreatedAt,
             UpdatedAt = task.UpdatedAt,

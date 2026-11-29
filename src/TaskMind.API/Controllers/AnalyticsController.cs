@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using TaskMind.Application.Features.Analytics.Queries.GetByCategory;
 using TaskMind.Application.Features.Analytics.Queries.GetCompletionChart;
 using TaskMind.Application.Features.Analytics.Queries.GetDailyLoad;
+using TaskMind.Application.Features.Analytics.Queries.GetOverview;
 using TaskMind.Application.Features.Analytics.Queries.GetSummary;
 
 namespace TaskMind.API.Controllers;
@@ -19,6 +20,32 @@ public class AnalyticsController : ControllerBase
     public AnalyticsController(IMediator mediator)
     {
         _mediator = mediator;
+    }
+
+    /// <summary>
+    /// Get one consistent analytics snapshot: the last seven days of results
+    /// and the next seven days of planned load.
+    /// </summary>
+    /// <param name="timeZone">IANA time zone identifier (e.g., Europe/Kyiv).</param>
+    /// <param name="now">Current time for calculations (default: server time).</param>
+    [HttpGet("overview")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetOverview(
+        [FromQuery] string? timeZone = null,
+        [FromQuery] DateTime? now = null)
+    {
+        var result = await _mediator.Send(new GetAnalyticsOverviewQuery(timeZone, now));
+
+        if (result.IsFailure)
+        {
+            return result.Error.Code == "invalid_request"
+                ? BadRequest(new { error = result.Error.Message })
+                : Unauthorized(new { error = result.Error.Message });
+        }
+
+        return Ok(result.Value);
     }
 
     /// <summary>

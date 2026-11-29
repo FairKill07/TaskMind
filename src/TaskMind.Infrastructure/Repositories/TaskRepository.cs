@@ -101,4 +101,45 @@ public class TaskRepository : ITaskRepository
             .Where(t => t.UserId == userId && t.CreatedAt >= startDate && t.CreatedAt <= endDate)
             .ToListAsync(cancellationToken);
     }
+
+    public async System.Threading.Tasks.Task<List<Domain.Entities.Task>> GetTasksCreatedInRangeAsync(
+        Guid userId,
+        DateTime startUtc,
+        DateTime endUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Tasks
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && t.CreatedAt >= startUtc && t.CreatedAt < endUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async System.Threading.Tasks.Task<List<Domain.Entities.Task>> GetTasksCompletedInRangeAsync(
+        Guid userId,
+        DateTime startUtc,
+        DateTime endUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Tasks
+            .AsNoTracking()
+            .Where(t => t.UserId == userId
+                        && t.CompletedAt != null
+                        && t.CompletedAt >= startUtc
+                        && t.CompletedAt < endUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async System.Threading.Tasks.Task<int> CountOverdueTasksAsync(
+        Guid userId,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Tasks
+            .AsNoTracking()
+            .CountAsync(t => t.UserId == userId
+                             && t.Status != Domain.Enums.TaskStatus.Done
+                             && t.DueAt != null
+                             && t.DueAt < nowUtc,
+                cancellationToken);
+    }
 }

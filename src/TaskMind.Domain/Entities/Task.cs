@@ -15,6 +15,15 @@ public class Task : BaseEntity
     public Priority Priority { get; private set; }
     public Guid? CategoryId { get; private set; }
     public DateTime? DueAt { get; private set; }
+    public DateOnly? PlannedDate { get; private set; }
+    public TimeOnly? PlannedStart { get; private set; }
+
+    public void Schedule(DateOnly date, TimeOnly start)
+    {
+        PlannedDate = date;
+        PlannedStart = start;
+        UpdatedAt = DateTime.UtcNow;
+    }
     public int? EstimatedTimeMinutes { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }

@@ -1,0 +1,112 @@
+### Пример запроса для GET /api/v1/planner/day
+GET {{TaskMind.API_HostAddress}}/api/v1/planner/day?date=2026-12-02&timeZone=Europe/Kyiv
+Authorization: Bearer {{access_token}}
+Accept: application/json
+
+###
+
+### Пример запроса для текущего дня (date опционален)
+GET {{TaskMind.API_HostAddress}}/api/v1/planner/day?timeZone=Europe/Kyiv
+Authorization: Bearer {{access_token}}
+Accept: application/json
+
+###
+
+### POST /api/v1/planner/assistant - режим analyze
+POST {{TaskMind.API_HostAddress}}/api/v1/planner/assistant
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-02",
+  "timeZone": "Europe/Kyiv",
+  "planVersion": "{{plan_version}}",
+  "mode": "analyze",
+  "locale": "en"
+}
+
+###
+
+### POST /api/v1/planner/assistant - режим suggest с инструкцией
+POST {{TaskMind.API_HostAddress}}/api/v1/planner/assistant
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-02",
+  "timeZone": "Europe/Kyiv",
+  "planVersion": "{{plan_version}}",
+  "mode": "suggest",
+  "instruction": "Keep the afternoon free for code review.",
+  "locale": "en"
+}
+
+###
+
+### POST /api/v1/planner/assistant - русский ответ
+POST {{TaskMind.API_HostAddress}}/api/v1/planner/assistant
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-02",
+  "timeZone": "Europe/Kyiv",
+  "planVersion": "{{plan_version}}",
+  "mode": "analyze",
+  "locale": "ru"
+}
+
+###
+
+### Полный пример workflow: получить план, затем попросить AI проанализировать
+
+# 1. Получить токен
+POST {{TaskMind.API_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "Test123!",
+  "rememberMe": false
+}
+
+# Сохранить access_token из ответа
+
+###
+
+# 2. Получить план дня
+GET {{TaskMind.API_HostAddress}}/api/v1/planner/day?date=2026-12-02&timeZone=Europe/Kyiv
+Authorization: Bearer {{access_token}}
+
+# Сохранить planVersion из ответа
+
+###
+
+# 3. Попросить AI проанализировать
+POST {{TaskMind.API_HostAddress}}/api/v1/planner/assistant
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-02",
+  "timeZone": "Europe/Kyiv",
+  "planVersion": "{{plan_version}}",
+  "mode": "analyze"
+}
+
+###
+
+# 4. Попросить AI предложить изменения
+POST {{TaskMind.API_HostAddress}}/api/v1/planner/assistant
+Authorization: Bearer {{access_token}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-02",
+  "timeZone": "Europe/Kyiv",
+  "planVersion": "{{plan_version}}",
+  "mode": "suggest",
+  "instruction": "Schedule high-priority tasks in the morning"
+}
+
+###

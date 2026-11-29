@@ -9,7 +9,7 @@ namespace TaskMind.API.Controllers;
 [ApiController, Authorize, Route("api/v1/ai/task-breakdown")]
 public class TaskBreakdownController(IConfiguration config, IHttpClientFactory clients) : ControllerBase
 {
-    public record RequestDto([property: Required, StringLength(2000)] string Prompt);
+    public record RequestDto([Required, StringLength(2000)] string Prompt);
     public record Proposal(string Title, int Minutes, string Priority);
     private record Plan(List<Proposal>? Subtasks);
 
