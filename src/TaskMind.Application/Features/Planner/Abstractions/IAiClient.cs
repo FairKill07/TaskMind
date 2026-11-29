@@ -3,7 +3,8 @@ namespace TaskMind.Application.Features.Planner.Abstractions;
 public enum AiRequestKind
 {
     Analysis = 0,
-    Suggestion = 1
+    Suggestion = 1,
+    TaskBreakdown = 2
 }
 
 public sealed record AiRequest(
