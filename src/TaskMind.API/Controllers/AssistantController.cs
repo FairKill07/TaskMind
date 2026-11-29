@@ -107,7 +107,9 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
         if(!await mine.AnyAsync(ct)) thread.Title=string.Concat(input.Text.Trim().EnumerateRunes().Take(60).Select(r=>r.ToString()));
         // Only a standalone instruction confirms existing cards. A question,
         // negation, or "create all tasks except X" is not blanket authorization.
-        if (Regex.IsMatch(input.Text.Trim(), @"^(?:да[, ]+|пожалуйста[, ]+)?(?:(?:подтверди|подтверждаю|создай|добавь|сохрани)\s+(?:все|всё|их все)(?:\s+(?:эти|предложенные|оставшиеся))?(?:\s+задачи)?|(?:confirm|create|add|save)\s+all(?:\s+(?:these|proposed|remaining))?(?:\s+tasks)?)[.!]*$",RegexOptions.IgnoreCase)) {
+        // Accept explicit "confirm all" phrases AND simple confirmations like "да", "yes", "ок", "agree", "подтверждаю"
+        if (Regex.IsMatch(input.Text.Trim(), @"^(?:да|yes|yeah|yep|ок|ok|okay|agree|подтверждаю|подтверди|согласен|yes\b)[.!]*$", RegexOptions.IgnoreCase) ||
+            Regex.IsMatch(input.Text.Trim(), @"^(?:да[, ]+|пожалуйста[, ]+)?(?:(?:подтверди|подтверждаю|создай|добавь|сохрани)\s+(?:все|всё|их все)(?:\s+(?:эти|предложенные|оставшиеся))?(?:\s+задачи)?|(?:confirm|create|add|save)\s+all(?:\s+(?:these|proposed|remaining))?(?:\s+tasks)?)[.!]*$",RegexOptions.IgnoreCase)) {
             var last=await mine.OrderByDescending(t=>t.Id).FirstOrDefaultAsync(ct);
             if(input.ReplyTo.HasValue && input.ReplyTo!=last?.Id) return Conflict();
             var pending=last==null ? new List<AssistantAction>() :
