@@ -1,9 +1,30 @@
 version: '3.8'
 
 services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskmind-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: task_mind
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - taskmind-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # TaskMind API
   api:
-    image: fairkill07/opencode-api:latest
+    image: taskmind-api:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -15,8 +36,8 @@ services:
       PORT: ${API_PORT:-5062}
       HOST: 0.0.0.0
       
-      # Database - подключение к внешней БД
-      ConnectionStrings__DefaultConnection: ${DATABASE_URL}
+      # Database - Local postgres
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=task_mind;Username=postgres;Password=postgres"
       
       # JWT
       Jwt__SecretKey: ${JWT_SECRET_KEY}
@@ -65,9 +86,12 @@ services:
       AI__Gemini__MaxOutputTokens: ${AI_GEMINI_MAX_OUTPUT_TOKENS:-2048}
       AI__Gemini__TimeoutSeconds: ${AI_GEMINI_TIMEOUT_SECONDS:-30}
     ports:
-      - "${API_PORT:-5062}:5062"
+      - "5173:5062"
     networks:
       - taskmind-network
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5062/health"]
       interval: 30s
@@ -78,3 +102,6 @@ services:
 networks:
   taskmind-network:
     driver: bridge
+
+volumes:
+  postgres-data:
