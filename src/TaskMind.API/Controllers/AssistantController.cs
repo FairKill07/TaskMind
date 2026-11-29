@@ -29,11 +29,11 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
     public record Selection(Guid[] ActionIds,string? Option=null);
     private record SubtaskDraft(string Title);
     private record Draft(string Kind, string? Title, DateOnly? Date, int? Minutes, string? Priority,
-        int? Start, int? End, bool AllDay, Schedule.Intent? Move, DateOnly? SourceDate = null, SubtaskDraft[]? Subtasks = null);
+        int? Start, int? End, bool AllDay, Schedule.Intent? Move, DateOnly? SourceDate = null, SubtaskDraft[]? Subtasks = null, Guid? ExistingTaskId = null);
     private record Answer(string Text, Draft[]? Actions);
     private record Card(string Title, DateOnly? Date, int? Minutes = null, string? Priority = null,
         int? Start = null, int? End = null, bool AllDay = false, Schedule.Proposal? Schedule = null, string? From = null, Schedule.Batch? Batch = null,
-        Schedule.CapacityConflict? Conflict=null,List<Schedule.Batch>? Options=null,Schedule.Receipt? Receipt=null,bool Estimated=false,string? SourceKey=null, SubtaskDraft[]? Subtasks = null);
+        Schedule.CapacityConflict? Conflict=null,List<Schedule.Batch>? Options=null,Schedule.Receipt? Receipt=null,bool Estimated=false,string? SourceKey=null, SubtaskDraft[]? Subtasks = null, Guid? ExistingTaskId = null);
     private record Assessment(string Title,string Priority,int? Minutes,string? Question);
     public record TaskPreview(string Title,string? Description,int? Minutes);
     private record RefinedDraft(string Title,int? Minutes,string? Assumption);
@@ -137,7 +137,7 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
         var day = planner.Compute(snapshot.Value, now);
         var history = await mine.Include(t=>t.Actions).OrderByDescending(t=>t.Id).Take(8).AsNoTracking().ToListAsync(ct);
         var tasks = await db.Tasks.Where(t=>t.UserId==user.UserId && t.Status != Domain.Enums.TaskStatus.Done)
-            .Select(t=>new {t.Title,t.DueAt,t.PlannedDate,t.PlannedStart}).ToListAsync(ct);
+            .Select(t=>new {t.Id,t.Title,t.DueAt,t.PlannedDate,t.PlannedStart}).ToListAsync(ct);
         var sharedDate=TaskListCoverage.SharedWeekday(input.Text,date);
         var activities=sharedDate.HasValue ? TaskListCoverage.PlainActivities(input.Text) : null;
         var context = JsonSerializer.Serialize(new { date, weekday=date.DayOfWeek.ToString(), exactTaskTitles=activities,
@@ -149,6 +149,7 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
             You are TaskMind's planning chat. Reply in the user's language. Never claim that records were created or changed: actions need confirmation.
             Return JSON {"text":"short response or clarification","actions":[]}. Actions may be:
             {"kind":"task","title":"...","date":"YYYY-MM-DD" or null,"minutes":number or null,"priority":"High|Medium|Low","subtasks":[{"title":"..."},{"title":"..."}]}
+            {"kind":"add_subtasks","title":"exact existing task title","subtasks":[{"title":"..."},{"title":"..."}]}
             {"kind":"event","title":"...","date":"YYYY-MM-DD","start":minutes after midnight,"end":minutes after midnight,"allDay":false}
             {"kind":"move","move":{"kind":"schedule","taskTitle":"exact existing title","targetDate":"YYYY-MM-DD","start":minute or null,"meeting":null}}
             For "free up today", "полностью освободи сегодняшний день", or "move all tasks from a day", return exactly ONE
@@ -223,6 +224,12 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
                 var old = tasks.FirstOrDefault(t=>t.Title == p.Slot?.Title);
                 var from = old?.PlannedDate is {} d ? $"{d:yyyy-MM-dd} {old.PlannedStart:HH\\:mm}" : null;
                 card = new(p.Slot?.Title ?? p.Meeting!.Title,p.Slot?.Date ?? p.Meeting!.Date,Start:p.Slot?.Start,End:p.Slot?.End,Schedule:p,From:from);
+            } else if (draft?.Kind == "add_subtasks") {
+                if (string.IsNullOrWhiteSpace(draft?.Title) || draft.Subtasks == null || draft.Subtasks.Length == 0) return StatusCode(502);
+                var existing = tasks.FirstOrDefault(t => string.Equals(t.Title.Trim(), draft.Title.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (existing == null) { turn.Reply = $"Task \"{draft.Title}\" not found."; continue; }
+                var subtasks = draft.Subtasks.Select(s => new SubtaskDraft(s.Title)).ToArray();
+                card = new(existing.Title, null, null, null, Estimated: false, SourceKey: null, Subtasks: subtasks, ExistingTaskId: existing.Id);
             } else {
                 if (string.IsNullOrWhiteSpace(draft?.Title) || draft.Title.Length > 200) return StatusCode(502);
                 if (draft.Kind == "task" && assessed.TryGetValue(index,out var a)) {
@@ -287,6 +294,19 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
                 } else if (a.Kind=="move") {
                     a.EventId=await scheduling.Apply(c.Schedule!,ct);
                     a.TaskId=c.Schedule!.Slot?.TaskId;
+                } else if (a.Kind=="add_subtasks") {
+                    if (c.ExistingTaskId == null) return BadRequest();
+                    foreach (var subtask in c.Subtasks ?? Array.Empty<SubtaskDraft>()) {
+                        if (!string.IsNullOrWhiteSpace(subtask.Title)) {
+                            var subResult = await mediator.Send(new AddSubtaskCommand(c.ExistingTaskId.Value, new() { Title = subtask.Title.Trim() }), ct);
+                            if (subResult.IsFailure) return BadRequest();
+                        }
+                    }
+                    a.TaskId = c.ExistingTaskId;
+                    var ru = a.Turn.Text.Any(ch => ch is >= 'А' and <= 'я' or 'ё' or 'Ё');
+                    a.Turn.Reply = ru
+                        ? $"Подзадачи добавлены к задаче «{c.Title}»."
+                        : $"Subtasks added to task \"{c.Title}\".";
                 } else if (a.Kind=="task") {
                     if (!await CreateProposedTask(a,a.Turn.TimeZone,ct)) return BadRequest();
                 } else {
