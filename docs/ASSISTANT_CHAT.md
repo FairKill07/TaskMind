@@ -26,18 +26,24 @@ Omitting `threadId` in history and message requests targets the legacy account-l
 | `POST assistant/actions/{id}/dismiss` | Persists dismissal without modifying tasks or events. Applied cards cannot be dismissed (`409`). |
 | `POST assistant/task-preview` | Body: `{ title, description?, minutes? }`. Refines a task editor draft and returns `{ title, minutes, assumption }`; see below. |
 
-Turn fields include `id`, `clientMessageId`, `text`, `reply`, `planDate`, `timeZone`, and `actions`. Action kinds are `task`, `event`, `move`, and `moveAll`; states are `proposed`, `applied`, and `dismissed`. Render buttons from the action, not from natural-language text. A turn offers at most 12 cards.
+Turn fields include `id`, `clientMessageId`, `text`, `reply`, `planDate`, `timeZone`, and `actions`. Action kinds are `task`, `event`, `move`, `moveAll`, and `add_subtasks`; states are `proposed`, `applied`, and `dismissed`. Render buttons from the action, not from natural-language text. A turn offers at most 12 cards.
 
 A move and its accompanying meeting share a single card. The shared scheduling service checks the task version and destination availability again at confirmation.
 
 ## Bulk confirmation
 
-A standalone confirmation message — "Confirm all tasks", "Create all tasks", "Подтверди все задачи" and their equivalents — applies every proposed **task** card from the latest turn in one transaction. Events and moves are never confirmed this way; open them individually.
+A standalone confirmation message — a simple `yes`, `да`, `ок`, `agree`, `подтверждаю`, or an explicit phrase such as "Confirm all tasks", "Create all tasks", or "Подтверди все задачи" — applies every proposed **task** card from the latest turn in one transaction. Events, `move`/`moveAll`, and `add_subtasks` cards are never confirmed this way; open them individually.
 
 - Include `replyTo` with the id of the turn whose cards are being confirmed. If it is not the latest turn, the server returns `409` so a stale button cannot confirm newer cards.
 - The confirmation turn carries no new cards. Retrying with the same `clientMessageId` is idempotent.
 - If nothing is pending, the reply says so instead of failing.
 - Questions, negations and partial instructions ("create all except X") are not treated as blanket confirmation.
+
+## Subtasks
+
+- A `task` card may carry `subtasks: [{ title }]`. Applying it creates the parent task first and then adds each listed subtask to that task.
+- An `add_subtasks` card carries `existingTaskId` and only adds subtasks to that existing task. It never creates another parent task; apply returns the existing task id in `taskId`.
+- Both are ordinary proposed cards and are applied through `assistant/actions/apply`. A simple text confirmation does not apply `add_subtasks` cards.
 
 ## Cards and group moves
 
@@ -54,6 +60,10 @@ A standalone confirmation message — "Confirm all tasks", "Create all tasks", "
 - Titles are rewritten as concise, capitalized, professional actions in the user's language. Profanity and slang are removed while people, objects and proper names are preserved. Manual task creation and editing reject profanity with `400` and `Use a neutral task title without profanity.`
 - Estimates are realistic active-work minutes from 1 to 1440, not a 30-minute default. Explicit durations are preserved. If the scope is implausible or ambiguous after removing abuse — for example an unspecified space flight — the server asks a specific clarification instead of offering a short placeholder card.
 - `POST assistant/task-preview` never asks a question. It always returns a usable `{ title, minutes, assumption }`; the assumption states the chosen scope, such as the preparation stage of a multi-day project.
+
+## Task breakdown
+
+`POST ai/task-breakdown` accepts `{ "prompt": "..." }` and returns up to 12 `{ title, minutes, priority }` rows. It uses the same configured AI provider as chat and is read-only: it only proposes subtasks. The client creates the accepted subtasks through the task endpoints after the user chooses them.
 
 ## Refresh after applying
 
