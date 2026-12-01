@@ -22,10 +22,12 @@ namespace TaskMind.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly string _loginUrl;
 
-    public AuthController(IMediator mediator)
+    public AuthController(IMediator mediator, IConfiguration configuration)
     {
         _mediator = mediator;
+        _loginUrl = $"{(configuration["App:FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/')}/auth/login";
     }
 
     /// <summary>
@@ -292,8 +294,11 @@ public class AuthController : ControllerBase
         return Content(GenerateResetPasswordForm(token, null), "text/html");
     }
 
-    private static string GenerateHtmlResponse(bool success, string title, string message, string description)
+    private string GenerateHtmlResponse(bool success, string title, string message, string description)
     {
+        var url = System.Net.WebUtility.HtmlEncode(_loginUrl);
+        var redirect = success ? $@"<meta http-equiv=""refresh"" content=""10;url={url}"">" : "";
+        var hint = success ? "<p>You’ll be redirected in 10 seconds.</p>" : "";
         var color = success ? "#10B981" : "#EF4444";
         var icon = success ? "✓" : "✗";
         var backgroundColor = success ? "#ECFDF5" : "#FEF2F2";
@@ -305,6 +310,8 @@ public class AuthController : ControllerBase
     <meta charset=""UTF-8"">
     <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
     <title>{title}</title>
+    <meta name=""referrer"" content=""no-referrer"">
+    {redirect}
     <style>
         * {{
             margin: 0;
@@ -370,6 +377,10 @@ public class AuthController : ControllerBase
             color: #4F46E5;
             font-weight: 600;
         }}
+        .login {{ display: inline-block; background: #4F46E5; color: white;
+            padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; }}
+        .actions {{ margin-bottom: 24px; }}
+        .actions p {{ margin-top: 12px; color: #6B7280; font-size: 14px; }}
         @media (max-width: 640px) {{
             .container {{
                 padding: 24px;
@@ -389,6 +400,7 @@ public class AuthController : ControllerBase
         <h1>{title}</h1>
         <p class=""message"">{message}</p>
         <p class=""description"">{description}</p>
+        <div class=""actions""><a class=""login"" href=""{url}"">Go to Log In</a>{hint}</div>
         <div class=""footer"">
             <span class=""brand"">TaskMind</span> - Task Management System
         </div>
