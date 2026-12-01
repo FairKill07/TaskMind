@@ -64,7 +64,7 @@ public class EmailService : IEmailService
     public async Task SendEmailVerificationAsync(string email, string token, CancellationToken cancellationToken = default)
     {
         var subject = "Verify your email address";
-        var verificationUrl = $"{_configuration["App:BackendUrl"] ?? "http://localhost:5000"}/api/v1/auth/verify-email?token={token}";
+        var verificationUrl = FrontendLink("verify-email", token);
         
         var htmlBody = $@"
 <!DOCTYPE html>
@@ -113,7 +113,7 @@ If you didn't create an account, please ignore this email.";
     public async Task SendPasswordResetAsync(string email, string token, CancellationToken cancellationToken = default)
     {
         var subject = "Reset your password";
-        var resetUrl = $"{_configuration["App:BackendUrl"] ?? "http://localhost:5062"}/api/v1/auth/reset-password?token={token}";
+        var resetUrl = FrontendLink("reset-password", token);
         
         var htmlBody = $@"
 <!DOCTYPE html>
@@ -158,6 +158,9 @@ If you didn't request a password reset, please ignore this email.";
 
         await SendEmailAsync(email, subject, htmlBody, textBody, cancellationToken);
     }
+
+    private string FrontendLink(string page, string token) =>
+        $"{(_configuration["App:FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/')}/auth/{page}?token={Uri.EscapeDataString(token)}";
 
     private async Task SendEmailAsync(
         string toEmail, 
