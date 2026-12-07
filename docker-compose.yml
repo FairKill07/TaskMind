@@ -79,12 +79,12 @@ services:
       UseHttpsRedirection: ${USE_HTTPS_REDIRECTION:-false}
       
       # AI Configuration
-      AI__Provider: ${AI_PROVIDER:-mock}
+      AI__Provider: ${AI_PROVIDER:-gemini}
       AI__Gemini__ApiKey: ${AI_GEMINI_API_KEY:-}
-      AI__Gemini__Model: ${AI_GEMINI_MODEL:-gemini-4-hydrogen}
+      AI__Gemini__Model: ${AI_GEMINI_MODEL:-gemini-3.5-flash}
       AI__Gemini__Temperature: ${AI_GEMINI_TEMPERATURE:-0.3}
       AI__Gemini__MaxOutputTokens: ${AI_GEMINI_MAX_OUTPUT_TOKENS:-2048}
-      AI__Gemini__TimeoutSeconds: ${AI_GEMINI_TIMEOUT_SECONDS:-30}
+      AI__Gemini__TimeoutSeconds: ${AI_GEMINI_TIMEOUT_SECONDS:-60}
     ports:
       - "5173:5062"
     networks:
