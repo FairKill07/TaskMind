@@ -73,7 +73,9 @@ public sealed class GeminiAiClient : IAiClient
             }
         };
 
-        var url = $"https://generativelanguage.googleapis.com/v1beta/models/{ModelName}:generateContent?key={_settings.ApiKey}";
+        var model = request.Kind == AiRequestKind.TaskBreakdown && !string.IsNullOrWhiteSpace(_settings.TaskBreakdownModel)
+            ? _settings.TaskBreakdownModel : ModelName;
+        var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={_settings.ApiKey}";
 
         HttpResponseMessage response;
         try
@@ -82,6 +84,17 @@ public sealed class GeminiAiClient : IAiClient
             cts.CancelAfter(TimeSpan.FromSeconds(_settings.TimeoutSeconds));
 
             response = await _httpClient.PostAsJsonAsync(url, requestBody, JsonOptions, cts.Token);
+            if (request.Kind == AiRequestKind.TaskBreakdown && response.StatusCode == HttpStatusCode.ServiceUnavailable)
+            {
+                var after = response.Headers.RetryAfter;
+                var delay = after?.Delta ?? (after?.Date - DateTimeOffset.UtcNow) ?? TimeSpan.FromSeconds(2);
+                if (delay <= TimeSpan.FromSeconds(5))
+                {
+                    response.Dispose();
+                    await Task.Delay(delay > TimeSpan.Zero ? delay : TimeSpan.Zero, cts.Token);
+                    response = await _httpClient.PostAsJsonAsync(url, requestBody, JsonOptions, cts.Token);
+                }
+            }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -92,6 +105,10 @@ public sealed class GeminiAiClient : IAiClient
             _logger.LogWarning(exception, "Gemini HTTP request failed. CorrelationId={CorrelationId}", request.CorrelationId);
             throw new AiClientException(AiErrorKind.ProviderError, "The Gemini provider failed.", exception);
         }
+
+        using var completedResponse = response;
+        if (request.Kind == AiRequestKind.TaskBreakdown && response.StatusCode == HttpStatusCode.ServiceUnavailable)
+            throw new AiClientException(AiErrorKind.Unavailable, "Gemini is temporarily unavailable.");
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {

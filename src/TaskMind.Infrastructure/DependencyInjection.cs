@@ -70,6 +70,7 @@ public static class DependencyInjection
             {
                 options.ApiKey = configuration["AI:Gemini:ApiKey"];
                 options.Model = configuration["AI:Gemini:Model"];
+                options.TaskBreakdownModel = configuration["AI:Gemini:TaskBreakdownModel"];
                 options.Temperature = double.TryParse(configuration["AI:Gemini:Temperature"], out var temp) ? temp : 0.3;
                 options.MaxOutputTokens = int.TryParse(configuration["AI:Gemini:MaxOutputTokens"], out var max) ? max : 2048;
                 options.TimeoutSeconds = int.TryParse(configuration["AI:Gemini:TimeoutSeconds"], out var timeout) ? timeout : 30;

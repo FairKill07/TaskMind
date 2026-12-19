@@ -26,8 +26,8 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
     PlannerRateLimiter limiter) : ControllerBase
 {
     public record Send(Guid ClientMessageId, string Text, DateOnly? Date, string TimeZone, long? ReplyTo=null, Guid? ThreadId=null);
-    public record Selection(Guid[] ActionIds,string? Option=null);
-    private record SubtaskDraft(string Title);
+    public record Selection(Guid[] ActionIds,string? Option=null,int[]? SubtaskIndices=null);
+    private record SubtaskDraft(string Title,int? Minutes=null,string? Priority=null);
     private record Draft(string Kind, string? Title, DateOnly? Date, int? Minutes, string? Priority,
         int? Start, int? End, bool AllDay, Schedule.Intent? Move, DateOnly? SourceDate = null, SubtaskDraft[]? Subtasks = null, Guid? ExistingTaskId = null);
     private record Answer(string Text, Draft[]? Actions);
@@ -152,6 +152,7 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
             Return JSON {"text":"short response or clarification","actions":[]}. Actions may be:
             {"kind":"task","title":"...","date":"YYYY-MM-DD" or null,"minutes":number or null,"priority":"High|Medium|Low","subtasks":[{"title":"..."},{"title":"..."}]}
             {"kind":"add_subtasks","title":"exact existing task title","subtasks":[{"title":"..."},{"title":"..."}]}
+            For each proposed subtask also supply minutes (estimated active work, 1–1440) and priority ("High", "Medium", or "Low").
             {"kind":"event","title":"...","date":"YYYY-MM-DD","start":minutes after midnight,"end":minutes after midnight,"allDay":false}
             {"kind":"move","move":{"kind":"schedule","taskTitle":"exact existing title","targetDate":"YYYY-MM-DD","start":minute or null,"meeting":null}}
             For "free up today", "полностью освободи сегодняшний день", or "move all tasks from a day", return exactly ONE
@@ -230,14 +231,14 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
                 if (string.IsNullOrWhiteSpace(draft?.Title) || draft.Subtasks == null || draft.Subtasks.Length == 0) return StatusCode(502);
                 var existing = tasks.FirstOrDefault(t => string.Equals(t.Title.Trim(), draft.Title.Trim(), StringComparison.OrdinalIgnoreCase));
                 if (existing == null) { turn.Reply = $"Task \"{draft.Title}\" not found."; continue; }
-                var subtasks = draft.Subtasks.Select(s => new SubtaskDraft(s.Title)).ToArray();
+                var subtasks = draft.Subtasks;
                 card = new(existing.Title, null, null, null, Estimated: false, SourceKey: null, Subtasks: subtasks, ExistingTaskId: existing.Id);
             } else {
                 if (string.IsNullOrWhiteSpace(draft?.Title) || draft.Title.Length > 200) return StatusCode(502);
                 if (draft.Kind == "task" && assessed.TryGetValue(index,out var a)) {
                     if(!string.IsNullOrWhiteSpace(a.Question)) { questions.Add($"{a.Title}: {a.Question}"); continue; }
                     var key=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(draft.Title.Trim().ToLowerInvariant())));
-                    var subtasks = draft.Subtasks?.Select(s => new SubtaskDraft(s.Title)).ToArray();
+                    var subtasks = draft.Subtasks;
                     card=new(a.Title.Trim(),sharedDate??draft.Date,draft.Minutes??a.Minutes,a.Priority,Estimated:draft.Minutes==null,SourceKey:key, Subtasks:subtasks);
                 }
                 else if (draft.Kind == "event" && draft.Date.HasValue && (draft.AllDay ||
@@ -280,6 +281,8 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
         var ids=input.ActionIds.Distinct().ToArray();
         var actions = await db.AssistantActions.Include(a=>a.Turn).Where(a=>a.Turn.UserId==user.UserId && ids.Contains(a.Id)).ToListAsync(ct);
         if (actions.Count!=ids.Length) return NotFound();
+        if (input.SubtaskIndices is {} indices && (actions.Count!=1 || actions[0].Kind!="add_subtasks" ||
+            indices.Length==0 || indices.Distinct().Count()!=indices.Length)) return BadRequest();
         if (actions.Any(a=>a.Status=="dismissed")) return Conflict();
         try {
             foreach (var a in actions.Where(a=>a.Status=="proposed")) {
@@ -298,6 +301,11 @@ public class AssistantController(ApplicationDbContext db, ICurrentUserService us
                     a.TaskId=c.Schedule!.Slot?.TaskId;
                 } else if (a.Kind=="add_subtasks") {
                     if (c.ExistingTaskId == null) return BadRequest();
+                    if (input.SubtaskIndices is {} selected) {
+                        if (c.Subtasks is not {} proposed || selected.Any(i=>i<0 || i>=proposed.Length)) return BadRequest();
+                        c=c with { Subtasks=selected.Order().Select(i=>proposed[i]).ToArray() };
+                        a.Payload=JsonSerializer.Serialize(c,Json);
+                    }
                     foreach (var subtask in c.Subtasks ?? Array.Empty<SubtaskDraft>()) {
                         if (!string.IsNullOrWhiteSpace(subtask.Title)) {
                             var subResult = await mediator.Send(new AddSubtaskCommand(c.ExistingTaskId.Value, new() { Title = subtask.Title.Trim() }), ct);
