@@ -73,8 +73,12 @@ public sealed class GeminiAiClient : IAiClient
             }
         };
 
-        var model = request.Kind == AiRequestKind.TaskBreakdown && !string.IsNullOrWhiteSpace(_settings.TaskBreakdownModel)
-            ? _settings.TaskBreakdownModel : ModelName;
+        var preferredModel = request.Kind switch {
+            AiRequestKind.TaskBreakdown => _settings.TaskBreakdownModel,
+            AiRequestKind.Chat => _settings.ChatModel,
+            _ => null
+        };
+        var model = string.IsNullOrWhiteSpace(preferredModel) ? ModelName : preferredModel;
         var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={_settings.ApiKey}";
 
         HttpResponseMessage response;
@@ -112,7 +116,7 @@ public sealed class GeminiAiClient : IAiClient
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
-            throw new AiClientException(AiErrorKind.ProviderError, "The Gemini rate limit was exceeded.");
+            throw new AiClientException(AiErrorKind.RateLimited, "The Gemini rate limit was exceeded.");
         }
 
         if (!response.IsSuccessStatusCode)
